@@ -15,20 +15,39 @@ function setMascotMood(mood,message){
   $("welcomeText").textContent=message;
   mascot.setAttribute("aria-label",`Novi looks ${mood}. Tap to interact.`);
 }
-function speakNovi(message){
-  if(!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
-  window.speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(message);
-  utterance.lang="en-IN";
-  utterance.rate=0.88;
-  utterance.pitch=1.55;
-  utterance.volume=0.9;
-  const voices=window.speechSynthesis.getVoices();
-  const preferred=voices.find(v=>/^en-IN/i.test(v.lang) && /female|woman/i.test(v.name))
-    || voices.find(v=>/^en-IN/i.test(v.lang))
-    || voices.find(v=>/^en/i.test(v.lang));
-  if(preferred) utterance.voice=preferred;
-  window.speechSynthesis.speak(utterance);
+// Non-verbal Novi sound effects only. No spoken words are played by mascot actions.
+let noviAudioContext=null;
+function playNoviSound(kind){
+  try{
+    const AudioContext=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContext) return;
+    noviAudioContext=noviAudioContext||new AudioContext();
+    if(noviAudioContext.state==="suspended") noviAudioContext.resume();
+    const ctx=noviAudioContext, now=ctx.currentTime;
+    const tone=(frequency,start,duration,type="sine",volume=0.055)=>{
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.type=type;osc.frequency.setValueAtTime(frequency,start);
+      gain.gain.setValueAtTime(0.0001,start);
+      gain.gain.exponentialRampToValueAtTime(volume,start+0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001,start+duration);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(start);osc.stop(start+duration+0.03);
+    };
+    if(kind==="dance"){
+      tone(523,now,.16,"triangle");tone(659,now+.17,.16,"triangle");tone(784,now+.34,.23,"triangle");
+    }else if(kind==="hop"){
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type="sine";osc.frequency.setValueAtTime(420,now);
+      osc.frequency.exponentialRampToValueAtTime(115,now+.28);
+      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.12,now+.025);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+.31);
+      osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+.34);
+    }else if(kind==="play"){
+      tone(740,now,.12,"sine",.035);tone(880,now+.13,.16,"sine",.035);
+    }else if(kind==="tap"){
+      tone(660,now,.12,"sine",.025);
+    }
+  }catch(e){/* Sound is an optional enhancement; keep all actions usable without it. */}
 }
 function resetMascotIdle(){
   clearTimeout(mascotIdleTimer);
@@ -39,11 +58,11 @@ function resetMascotIdle(){
 }
 function runMascotAction(action){
   const messages={
-    dance:"Yay! Let's dance!",
-    work:"Okay! Let's focus and get things done.",
-    hop:"Boing! One little hop!",
-    play:"Yay! Let's play together!",
-    sleep:"Shhh… Novi is taking a tiny nap."
+    dance:"Let's dance!",
+    work:"Let's focus and get things done.",
+    hop:"Boing!",
+    play:"Let's play together!",
+    sleep:"Novi is taking a tiny nap."
   };
   const mood=action==="sleep"?"sleepy":"happy";
   setMascotMood(mood,messages[action]);
@@ -55,7 +74,7 @@ function runMascotAction(action){
     actionTimer=setTimeout(()=>mascotWrap.classList.remove("action-"+action),1900);
   }
   $("welcomeText").textContent=messages[action];
-  speakNovi(messages[action]);
+  if(action==="dance"||action==="hop"||action==="play") playNoviSound(action);
   resetMascotIdle();
 }
 mascot.addEventListener("click",()=>{
@@ -64,17 +83,14 @@ mascot.addEventListener("click",()=>{
   mascotTaps++;
   if(mascotTaps>=4){
     setMascotMood("angry","That's enough tapping. Let's be gentle.");
-    speakNovi("Hey! Let's be gentle.");
     mascotTaps=0;
   }else if(mascotTaps===1){
     setMascotMood("happy","That feels nice!");
-    speakNovi("Hiii! I'm Novi!");
+    playNoviSound("tap");
   }else if(mascotTaps===2){
     setMascotMood("happy","Hehe! Again?");
-    speakNovi("Hehe! Again?");
   }else{
     setMascotMood("happy","You made me smile!");
-    speakNovi("You made me smile!");
   }
   mascotTapReset=setTimeout(()=>{mascotTaps=0;},2200);
   resetMascotIdle();
@@ -151,7 +167,59 @@ $("stopCameraBtn").addEventListener("click",()=>{stopCamera();$("cameraPanel").h
 $("pickImageBtn").addEventListener("click",()=>$("imagePicker").click());
 $("imagePicker").addEventListener("change",()=>{const f=$("imagePicker").files[0];if(f){$("guidePanel").hidden=false;$("guidePanel").textContent="Selected screenshot: "+f.name+". This prototype does not upload or analyse it.";}});
 
-$("calcBtn").addEventListener("click",()=>{const raw=$("calcInput").value.trim();if(!/^[0-9+\-*/().%\s]+$/.test(raw)){$("calcResult").textContent="Please enter a basic arithmetic expression.";return;}try{const value=Function('"use strict";return ('+raw+')')();$("calcResult").textContent=Number.isFinite(value)?String(value):"That calculation isn't valid."}catch(e){$("calcResult").textContent="Please check the expression."}});
+function evaluateCalcExpression(source){
+  const tokens=source.replace(/×/g,"*").replace(/÷/g,"/").match(/(?:\d+\.?\d*|\.\d+|[()+\-*/%])/g)||[];
+  if(tokens.join("")!==source.replace(/\s/g,"")) throw new Error("Invalid expression");
+  let pos=0;
+  function primary(){
+    const t=tokens[pos++];
+    if(t==="("){const v=expression();if(tokens[pos++]!==")")throw new Error("Missing )");return v;}
+    if(t==="-")return -primary();
+    if(t==="+")return primary();
+    if(t===undefined||!/^(\d+\.?\d*|\.\d+)$/.test(t))throw new Error("Expected number");
+    return Number(t);
+  }
+  function term(){
+    let v=primary();
+    while(["*","/","%"].includes(tokens[pos])){
+      const op=tokens[pos++],n=primary();
+      if((op==="/"||op==="%")&&n===0)throw new Error("Divide by zero");
+      v=op==="*"?v*n:op==="/"?v/n:v%n;
+    }
+    return v;
+  }
+  function expression(){
+    let v=term();
+    while(["+","-"].includes(tokens[pos])){
+      const op=tokens[pos++],n=term();v=op==="+"?v+n:v-n;
+    }
+    return v;
+  }
+  const result=expression();
+  if(pos!==tokens.length||!Number.isFinite(result))throw new Error("Invalid result");
+  return result;
+}
+function calculate(){
+  const raw=$("calcInput").value.trim();
+  if(!raw){$("calcResult").textContent="";return;}
+  try{
+    const value=evaluateCalcExpression(raw);
+    $("calcResult").textContent="= "+String(Number(value.toPrecision(12)));
+    $("calcInput").dataset.lastResult=String(value);
+  }catch(e){$("calcResult").textContent="Check your calculation";}
+}
+document.querySelectorAll("[data-calc]").forEach(key=>{
+  key.addEventListener("click",()=>{
+    const value=key.dataset.calc, display=$("calcInput");
+    if(value==="clear"){display.value="";$("calcResult").textContent="";delete display.dataset.lastResult;return;}
+    if(value==="delete"){display.value=display.value.slice(0,-1);$("calcResult").textContent="";return;}
+    if(value==="="){calculate();return;}
+    if(display.dataset.lastResult && /[0-9.]/.test(value)){display.value="";delete display.dataset.lastResult;}
+    display.value+=value;$("calcResult").textContent="";
+  });
+});
+$("calcInput").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();calculate();}if(event.key==="Escape"){$("calcInput").value="";$("calcResult").textContent="";}});
+
 $("upperBtn").addEventListener("click",()=>$("textToolInput").value=$("textToolInput").value.toUpperCase());
 $("lowerBtn").addEventListener("click",()=>$("textToolInput").value=$("textToolInput").value.toLowerCase());
 $("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("textToolInput").value);$("copyStatus").textContent="Copied."}catch(e){$("copyStatus").textContent="Copy isn't available here; select the text to copy."}});

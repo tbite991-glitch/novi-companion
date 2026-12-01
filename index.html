@@ -21,19 +21,19 @@
     <main>
       <section id="home" class="screen active">
         <div class="hero">
-          <div class="mascot-wrap mascot-interactive" id="noviMascot" aria-label="Novi mascot" role="group">
-            <div class="antenna"></div><div class="antenna-dot"></div><span class="mascot-spark spark-one">✦</span><span class="mascot-spark spark-two">✦</span>
+          <div class="mascot-wrap" aria-label="Novi mascot">
+            <div class="antenna"></div><div class="antenna-dot"></div>
             <div class="mascot">
               <div class="ear left"></div><div class="ear right"></div>
               <div class="face">
                 <span class="eye"></span><span class="eye"></span>
                 <span class="cheek left"></span><span class="cheek right"></span>
-                <span class="mouth"></span>
+                <span class="smile"></span>
               </div>
               <div class="body"><span class="badge-dot"></span></div>
               <div class="arm left"></div><div class="arm right"></div>
             </div>
-            <div class="mascot-shadow"></div>
+            <span class="sleep-zzz" aria-hidden="true">Zzz</span>
           </div>
           <div class="welcome-card" id="welcomeCard">
             <p id="welcomeText">Hiii! I'm Novi. I'm so happy you're here. What shall we do?</p>
@@ -115,11 +115,33 @@
 
       <section id="tools" class="screen">
         <div class="page-heading"><button class="back-button" data-go="home">←</button><div><h1>Quick Tools</h1><p class="muted small">Simple utilities, right here.</p></div></div>
-        <div class="panel">
+        <div class="panel calculator-panel">
           <h2>Calculator</h2>
-          <input id="calcInput" inputmode="decimal" placeholder="Example: (25 * 4) / 2">
-          <button id="calcBtn" class="primary-button">Calculate</button>
-          <p id="calcResult" class="result-text">Your result will appear here.</p>
+          <div class="calculator">
+            <input id="calcInput" class="calculator-display" inputmode="decimal" aria-label="Calculator display" placeholder="0" autocomplete="off">
+            <p id="calcResult" class="calculator-result" aria-live="polite"> </p>
+            <div class="calculator-keys" aria-label="Calculator keypad">
+              <button type="button" data-calc="clear" class="calc-utility">AC</button>
+              <button type="button" data-calc="delete" class="calc-utility">DEL</button>
+              <button type="button" data-calc="%" class="calc-utility">%</button>
+              <button type="button" data-calc="/" class="calc-operator">÷</button>
+              <button type="button" data-calc="7">7</button>
+              <button type="button" data-calc="8">8</button>
+              <button type="button" data-calc="9">9</button>
+              <button type="button" data-calc="*" class="calc-operator">×</button>
+              <button type="button" data-calc="4">4</button>
+              <button type="button" data-calc="5">5</button>
+              <button type="button" data-calc="6">6</button>
+              <button type="button" data-calc="-" class="calc-operator">−</button>
+              <button type="button" data-calc="1">1</button>
+              <button type="button" data-calc="2">2</button>
+              <button type="button" data-calc="3">3</button>
+              <button type="button" data-calc="+" class="calc-operator">+</button>
+              <button type="button" data-calc="0" class="calc-zero">0</button>
+              <button type="button" data-calc=".">.</button>
+              <button type="button" data-calc="=" class="calc-equals">=</button>
+            </div>
+          </div>
         </div>
         <div class="panel">
           <h2>Text helper</h2>

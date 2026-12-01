@@ -86,3 +86,32 @@
   .novi-actions{gap:5px}
   .novi-actions button{padding:7px 10px}
 }
+
+
+/* Calculator interface */
+.calculator{max-width:360px;margin:0 auto}
+.calculator-display{
+  width:100%;box-sizing:border-box;border:0!important;border-radius:15px!important;
+  background:#f3faf6!important;padding:18px 16px!important;text-align:right;
+  font-size:32px!important;font-weight:600;color:#263b34!important;min-height:76px;
+}
+.calculator-result{min-height:18px;text-align:right;color:#7b9388;font-size:12px;margin:5px 5px 12px}
+.calculator-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.calculator-keys button{
+  min-height:56px;border:1px solid #e7efea;border-radius:15px;background:#fff;
+  color:#2b4038;font:600 18px 'DM Sans',system-ui,sans-serif;
+  box-shadow:0 3px 9px rgba(43,82,67,.045);cursor:pointer;
+}
+.calculator-keys button:active{transform:scale(.97);background:#edf7f1}
+.calculator-keys .calc-utility{background:#eef7f2;color:#4c927c;font-size:14px}
+.calculator-keys .calc-operator{background:#e5f4ed;color:#3d8d73}
+.calculator-keys .calc-equals{background:#79cbb0;color:#fff;border-color:#79cbb0}
+.calculator-keys .calc-zero{grid-column:span 2}
+.mascot-wrap{position:relative}
+.sleep-zzz{position:absolute;right:5%;top:2%;font-size:17px;font-weight:700;color:#78bda6;opacity:0;pointer-events:none}
+.mascot-wrap.action-sleep .sleep-zzz{animation:zzz-float 2.2s ease-in-out infinite}
+@keyframes zzz-float{
+  0%{opacity:0;transform:translate(0,8px) scale(.8)}
+  25%{opacity:1}
+  100%{opacity:0;transform:translate(18px,-24px) scale(1.15)}
+}
