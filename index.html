@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f6faf8">
+  <meta name="description" content="Novi — your personal companion and Android helper.">
+  <title>Novi — Your Personal Companion</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Novi home"><span class="brand-mark">n</span><span>Novi</span></a>
+      <button id="installBtn" class="quiet-button" hidden>Install app</button>
+      <button id="settingsBtn" class="icon-button" aria-label="Settings">⚙</button>
+    </header>
+
+    <main>
+      <section id="home" class="screen active">
+        <div class="hero">
+          <div class="mascot-wrap" aria-label="Novi mascot">
+            <div class="antenna"></div><div class="antenna-dot"></div>
+            <div class="mascot">
+              <div class="ear left"></div><div class="ear right"></div>
+              <div class="face">
+                <span class="eye"></span><span class="eye"></span>
+                <span class="cheek left"></span><span class="cheek right"></span>
+                <span class="smile"></span>
+              </div>
+              <div class="body"><span class="badge-dot"></span></div>
+              <div class="arm left"></div><div class="arm right"></div>
+            </div>
+          </div>
+          <p class="eyebrow">YOUR LITTLE HELPER</p>
+          <h1>Hey, I'm Novi<span class="wave"> ✨</span></h1>
+          <p class="muted intro">A little help with your day, your phone, and the things on your mind.</p>
+        </div>
+
+        <div class="section-heading"><h2>What can I help with?</h2><span class="muted small">Choose a space</span></div>
+        <div class="feature-grid">
+          <button class="feature-card" data-go="chat"><span class="feature-icon lavender">✦</span><b>Ask Novi</b><small>Chat, ideas and answers</small></button>
+          <button class="feature-card" data-go="phone"><span class="feature-icon mint">⌁</span><b>Phone Helper</b><small>Guided Android fixes</small></button>
+          <button class="feature-card" data-go="day"><span class="feature-icon peach">☼</span><b>My Day</b><small>Tasks and notes</small></button>
+          <button class="feature-card" data-go="tools"><span class="feature-icon blue">＋</span><b>Quick Tools</b><small>Small useful utilities</small></button>
+        </div>
+        <div class="privacy-note"><span>🔒</span><span><b>Your space stays yours.</b><br><small>Your notes and tasks are stored on this device.</small></span></div>
+      </section>
+
+      <section id="chat" class="screen">
+        <div class="page-heading"><button class="back-button" data-go="home">←</button><div><h1>Ask Novi</h1><p class="muted small">Text or voice — your choice</p></div><button id="ttsBtn" class="quiet-button" aria-pressed="false">🔈 Read replies: off</button></div>
+        <div id="chatLog" class="chat-log" aria-live="polite">
+          <div class="bubble bot">Hi! I'm here. Ask me something, or tell me what's going on. 💚</div>
+          <div class="mock-label">DEMO MODE · AI API NOT CONNECTED</div>
+        </div>
+        <div class="composer">
+          <button id="micBtn" class="round-action" aria-label="Start voice input" title="Voice input">🎙</button>
+          <input id="chatInput" type="text" placeholder="Message Novi…" autocomplete="off">
+          <button id="sendBtn" class="send-button" aria-label="Send message">↑</button>
+        </div>
+        <p id="voiceStatus" class="muted tiny center">Voice availability depends on your browser.</p>
+      </section>
+
+      <section id="phone" class="screen">
+        <div class="page-heading"><button class="back-button" data-go="home">←</button><div><h1>Phone Helper</h1><p class="muted small">We'll work through it together.</p></div></div>
+        <div class="callout"><b>Guided help only</b><p>Novi won't change phone settings or inspect your device. You stay in control of every step.</p></div>
+        <div class="issue-list">
+          <button class="issue" data-issue="wifi"><span>📶</span><span><b>Wi-Fi not working</b><small>Connection and network checks</small></span><span>›</span></button>
+          <button class="issue" data-issue="bluetooth"><span>🎧</span><span><b>Bluetooth won't connect</b><small>Pairing and connection checks</small></span><span>›</span></button>
+          <button class="issue" data-issue="battery"><span>🔋</span><span><b>Battery draining fast</b><small>Battery usage and settings</small></span><span>›</span></button>
+          <button class="issue" data-issue="storage"><span>🗂</span><span><b>Storage is full</b><small>Safe ways to free space</small></span><span>›</span></button>
+          <button class="issue" data-issue="apps"><span>📱</span><span><b>App crashing or freezing</b><small>App-specific troubleshooting</small></span><span>›</span></button>
+          <button class="issue" data-issue="notifications"><span>🔔</span><span><b>Notifications missing</b><small>Notification settings checks</small></span><span>›</span></button>
+        </div>
+        <div id="guidePanel" class="guide-panel" hidden></div>
+        <div class="tool-row">
+          <button id="cameraBtn" class="secondary-button">▣ Scan QR with camera</button>
+          <button id="pickImageBtn" class="secondary-button">＋ Share screenshot</button>
+          <input id="imagePicker" type="file" accept="image/*" hidden>
+        </div>
+        <div id="cameraPanel" class="camera-panel" hidden>
+          <video id="cameraVideo" playsinline autoplay muted></video>
+          <p id="cameraStatus" class="small muted">Camera is off.</p>
+          <button id="stopCameraBtn" class="secondary-button">Stop camera</button>
+        </div>
+      </section>
+
+      <section id="day" class="screen">
+        <div class="page-heading"><button class="back-button" data-go="home">←</button><div><h1>My Day</h1><p class="muted small">A calm place to organise things.</p></div></div>
+        <div class="panel">
+          <h2>Tasks</h2>
+          <form id="taskForm" class="inline-form"><input id="taskInput" maxlength="120" placeholder="Add a task…" required><button class="send-button" aria-label="Add task">＋</button></form>
+          <ul id="taskList" class="saved-list"></ul>
+        </div>
+        <div class="panel">
+          <h2>Notes</h2>
+          <textarea id="noteInput" rows="4" maxlength="3000" placeholder="Write something you want to remember…"></textarea>
+          <div class="row-between"><small class="muted">Saved on this device</small><button id="saveNoteBtn" class="secondary-button">Save note</button></div>
+          <div id="noteList" class="note-list"></div>
+        </div>
+      </section>
+
+      <section id="tools" class="screen">
+        <div class="page-heading"><button class="back-button" data-go="home">←</button><div><h1>Quick Tools</h1><p class="muted small">Simple utilities, right here.</p></div></div>
+        <div class="panel">
+          <h2>Calculator</h2>
+          <input id="calcInput" inputmode="decimal" placeholder="Example: (25 * 4) / 2">
+          <button id="calcBtn" class="primary-button">Calculate</button>
+          <p id="calcResult" class="result-text">Your result will appear here.</p>
+        </div>
+        <div class="panel">
+          <h2>Text helper</h2>
+          <textarea id="textToolInput" rows="3" placeholder="Paste text here…"></textarea>
+          <div class="tool-row"><button id="upperBtn" class="secondary-button">UPPERCASE</button><button id="lowerBtn" class="secondary-button">lowercase</button><button id="copyBtn" class="secondary-button">Copy</button></div>
+          <p id="copyStatus" class="muted tiny"></p>
+        </div>
+      </section>
+
+      <section id="settings" class="screen">
+        <div class="page-heading"><button class="back-button" data-go="home">←</button><div><h1>Settings & privacy</h1><p class="muted small">You decide what Novi can use.</p></div></div>
+        <div class="panel">
+          <h2>Permissions</h2>
+          <p class="muted small">Novi asks only when you start a feature that needs access. Denying a permission won't block the rest of the app.</p>
+          <div class="permission-row"><span>Microphone</span><span class="status-pill">Only when you tap voice</span></div>
+          <div class="permission-row"><span>Camera</span><span class="status-pill">Only when you start scanning</span></div>
+          <div class="permission-row"><span>Photos / files</span><span class="status-pill">System picker, selected item only</span></div>
+          <div class="permission-row"><span>Notifications</span><span class="status-pill">Not requested in this build</span></div>
+          <div class="permission-row"><span>Location, contacts, SMS, call logs, accessibility, all-files access</span><span class="status-pill blocked">Not requested</span></div>
+        </div>
+        <div class="panel">
+          <h2>Your local data</h2>
+          <p class="muted small">Tasks and notes are stored in this browser on this device. Clearing browser data may erase them.</p>
+          <button id="exportBtn" class="secondary-button">Export my data</button>
+          <button id="clearDataBtn" class="danger-button">Delete local data</button>
+        </div>
+        <div class="panel">
+          <h2>About Novi</h2>
+          <p class="muted small">Prototype 0.1 · Mock AI mode · No API key · No paid services</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-go="home"><span>⌂</span><small>Home</small></button>
+      <button class="nav-item" data-go="chat"><span>✦</span><small>Chat</small></button>
+      <button class="nav-item" data-go="phone"><span>⌁</span><small>Phone</small></button>
+      <button class="nav-item" data-go="day"><span>☼</span><small>My Day</small></button>
+    </nav>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>
