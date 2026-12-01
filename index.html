@@ -21,17 +21,28 @@
     <main>
       <section id="home" class="screen active">
         <div class="hero">
-          <div class="mascot-wrap" aria-label="Novi mascot">
-            <div class="antenna"></div><div class="antenna-dot"></div>
+          <div class="mascot-wrap mascot-interactive" id="noviMascot" aria-label="Novi mascot" role="group">
+            <div class="antenna"></div><div class="antenna-dot"></div><span class="mascot-spark spark-one">✦</span><span class="mascot-spark spark-two">✦</span>
             <div class="mascot">
               <div class="ear left"></div><div class="ear right"></div>
               <div class="face">
                 <span class="eye"></span><span class="eye"></span>
                 <span class="cheek left"></span><span class="cheek right"></span>
-                <span class="smile"></span>
+                <span class="mouth"></span>
               </div>
               <div class="body"><span class="badge-dot"></span></div>
               <div class="arm left"></div><div class="arm right"></div>
+            </div>
+            <div class="mascot-shadow"></div>
+          </div>
+          <div class="welcome-card" id="welcomeCard">
+            <p id="welcomeText">Hiii! I'm Novi. I'm so happy you're here. What shall we do?</p>
+            <div class="novi-actions" aria-label="Novi actions">
+              <button type="button" data-novi-action="dance">Dance</button>
+              <button type="button" data-novi-action="work">Work</button>
+              <button type="button" data-novi-action="hop">Hop</button>
+              <button type="button" data-novi-action="play">Play</button>
+              <button type="button" data-novi-action="sleep">Sleep</button>
             </div>
           </div>
           <p class="eyebrow">YOUR LITTLE HELPER</p>
@@ -137,7 +148,7 @@
         </div>
         <div class="panel">
           <h2>About Novi</h2>
-          <p class="muted small">Prototype 0.1 · Mock AI mode · No API key · No paid services</p>
+          <p class="muted small">Prototype 0.3 · Mock AI mode · No API key · No paid services</p>
         </div>
       </section>
     </main>

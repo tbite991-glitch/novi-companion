@@ -2,7 +2,8 @@
 
 A fresh standalone project. It does not modify or depend on the existing Bolt repository.
 
-## Included in prototype 0.1
+## Included in prototype 0.3
+- Cartoon Novi with tap expressions, action buttons (Dance, Work, Hop, Play, Sleep), cute browser speech, and drag movement within the hero area.
 - Responsive PWA shell with home, chat, phone helper, My Day, Quick Tools and privacy settings.
 - Local tasks and notes stored in IndexedDB.
 - Mock chat responses only — no OpenAI API calls, API key or paid service.

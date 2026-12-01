@@ -5,6 +5,112 @@ function go(name){screens.forEach(s=>s.classList.toggle("active",s.id===name));n
 document.querySelectorAll("[data-go]").forEach(el=>el.addEventListener("click",()=>go(el.dataset.go)));
 $("settingsBtn").addEventListener("click",()=>go("settings"));
 
+// Novi mascot interactions: expressive taps, action buttons, cute browser voice, and drag movement.
+const mascot=$("noviMascot");
+const mascotWrap=document.querySelector(".mascot-wrap");
+let mascotTaps=0, mascotTapReset=null, mascotIdleTimer=null, actionTimer=null;
+function setMascotMood(mood,message){
+  mascot.classList.remove("expression-happy","expression-sad","expression-angry","expression-sleepy");
+  mascot.classList.add("expression-"+mood);
+  $("welcomeText").textContent=message;
+  mascot.setAttribute("aria-label",`Novi looks ${mood}. Tap to interact.`);
+}
+function speakNovi(message){
+  if(!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(message);
+  utterance.lang="en-IN";
+  utterance.rate=0.88;
+  utterance.pitch=1.55;
+  utterance.volume=0.9;
+  const voices=window.speechSynthesis.getVoices();
+  const preferred=voices.find(v=>/^en-IN/i.test(v.lang) && /female|woman/i.test(v.name))
+    || voices.find(v=>/^en-IN/i.test(v.lang))
+    || voices.find(v=>/^en/i.test(v.lang));
+  if(preferred) utterance.voice=preferred;
+  window.speechSynthesis.speak(utterance);
+}
+function resetMascotIdle(){
+  clearTimeout(mascotIdleTimer);
+  mascotIdleTimer=setTimeout(()=>{
+    mascotTaps=0;
+    setMascotMood("sleepy","Novi is getting sleepy. Tap to wake me.");
+  },18000);
+}
+function runMascotAction(action){
+  const messages={
+    dance:"Yay! Let's dance!",
+    work:"Okay! Let's focus and get things done.",
+    hop:"Boing! One little hop!",
+    play:"Yay! Let's play together!",
+    sleep:"Shhh… Novi is taking a tiny nap."
+  };
+  const mood=action==="sleep"?"sleepy":"happy";
+  setMascotMood(mood,messages[action]);
+  mascotWrap.classList.remove("action-dance","action-hop","action-play","action-sleep");
+  void mascotWrap.offsetWidth;
+  mascotWrap.classList.add("action-"+action);
+  clearTimeout(actionTimer);
+  if(action!=="sleep"){
+    actionTimer=setTimeout(()=>mascotWrap.classList.remove("action-"+action),1900);
+  }
+  $("welcomeText").textContent=messages[action];
+  speakNovi(messages[action]);
+  resetMascotIdle();
+}
+mascot.addEventListener("click",()=>{
+  if(mascotWrap.dataset.dragged==="true"){mascotWrap.dataset.dragged="false";return;}
+  clearTimeout(mascotTapReset);
+  mascotTaps++;
+  if(mascotTaps>=4){
+    setMascotMood("angry","That's enough tapping. Let's be gentle.");
+    speakNovi("Hey! Let's be gentle.");
+    mascotTaps=0;
+  }else if(mascotTaps===1){
+    setMascotMood("happy","That feels nice!");
+    speakNovi("Hiii! I'm Novi!");
+  }else if(mascotTaps===2){
+    setMascotMood("happy","Hehe! Again?");
+    speakNovi("Hehe! Again?");
+  }else{
+    setMascotMood("happy","You made me smile!");
+    speakNovi("You made me smile!");
+  }
+  mascotTapReset=setTimeout(()=>{mascotTaps=0;},2200);
+  resetMascotIdle();
+});
+document.querySelectorAll("[data-novi-action]").forEach(button=>{
+  button.addEventListener("click",()=>runMascotAction(button.dataset.noviAction));
+});
+
+// Drag Novi freely within the hero area, keeping the greeting and the rest of the page unobstructed.
+let dragState=null, dragX=0, dragY=0;
+mascotWrap.addEventListener("pointerdown",event=>{
+  if(event.target.closest("button")) return;
+  const hero=mascotWrap.closest(".hero");
+  const rect=hero.getBoundingClientRect();
+  dragState={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,baseX:dragX,baseY:dragY,heroRect:rect};
+  mascotWrap.setPointerCapture(event.pointerId);
+});
+mascotWrap.addEventListener("pointermove",event=>{
+  if(!dragState || dragState.pointerId!==event.pointerId) return;
+  const dx=event.clientX-dragState.startX, dy=event.clientY-dragState.startY;
+  if(Math.abs(dx)+Math.abs(dy)>5){mascotWrap.classList.add("is-dragging");mascotWrap.dataset.dragged="true";}
+  const maxX=Math.max(0,(dragState.heroRect.width-mascotWrap.offsetWidth)/2);
+  const maxY=Math.max(0,dragState.heroRect.height-mascotWrap.offsetHeight);
+  dragX=Math.max(-maxX,Math.min(maxX,dragState.baseX+dx));
+  dragY=Math.max(-20,Math.min(maxY,dragState.baseY+dy));
+  mascotWrap.style.transform=`translate(${dragX}px, ${dragY}px)`;
+});
+function finishMascotDrag(event){
+  if(!dragState || dragState.pointerId!==event.pointerId) return;
+  dragState=null;
+  mascotWrap.classList.remove("is-dragging");
+}
+mascotWrap.addEventListener("pointerup",finishMascotDrag);
+mascotWrap.addEventListener("pointercancel",finishMascotDrag);
+resetMascotIdle();
+
 const DB_NAME="novi-local-v1";
 let db;
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("tasks"))d.createObjectStore("tasks",{keyPath:"id",autoIncrement:true});if(!d.objectStoreNames.contains("notes"))d.createObjectStore("notes",{keyPath:"id",autoIncrement:true});};req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
@@ -27,7 +133,7 @@ document.querySelectorAll("[data-issue]").forEach(b=>b.addEventListener("click",
 
 let speakReplies=false;
 $("ttsBtn").addEventListener("click",()=>{speakReplies=!speakReplies;$("ttsBtn").textContent=speakReplies?"🔊 Read replies: on":"🔈 Read replies: off";$("ttsBtn").setAttribute("aria-pressed",String(speakReplies));if(!speakReplies&&"speechSynthesis"in window)speechSynthesis.cancel()});
-function addBubble(text,who){const div=document.createElement("div");div.className="bubble "+who;div.textContent=text;$("chatLog").append(div);$("chatLog").scrollTop=$("chatLog").scrollHeight;if(who==="bot"&&speakReplies&&"speechSynthesis"in window){speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang=navigator.language||"en-IN";speechSynthesis.speak(utterance)}}
+function addBubble(text,who){const div=document.createElement("div");div.className="bubble "+who;div.textContent=text;$("chatLog").append(div);$("chatLog").scrollTop=$("chatLog").scrollHeight;if(who==="bot"&&speakReplies&&"speechSynthesis"in window){speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="en-IN";utterance.rate=0.9;utterance.pitch=1.45;utterance.volume=0.9;speechSynthesis.speak(utterance)}}
 function mockReply(message){const m=message.toLowerCase();if(/wifi|wi-fi|bluetooth|battery|storage|notification|crash|freez/.test(m))return "I can help troubleshoot that. Open Phone Helper and choose the closest issue. I'll guide you step by step. This is demo mode, so I don't have live device diagnostics.";if(/hello|hi|hey/.test(m))return "Hey there! 😊 What would you like to work on today?";if(/who are you|what are you/.test(m))return "I'm Novi — your personal companion and guided Android helper. I'm running in offline demo mode right now.";return "Thanks for sharing that. I'm currently running in demo mode, so I can't generate a real GPT answer yet. The chat interface is ready for a future secure AI connection, but no API calls or charges are being made."}
 function sendMessage(){const input=$("chatInput"),msg=input.value.trim();if(!msg)return;addBubble(msg,"user");input.value="";setTimeout(()=>addBubble(mockReply(msg),"bot"),350)}
 $("sendBtn").addEventListener("click",sendMessage);$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage()});
