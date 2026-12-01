@@ -44,7 +44,7 @@ A fresh standalone project. It does not modify or depend on the existing Bolt re
 - Add a privacy policy before collecting or transmitting personal data.
 
 
-## v0.7.0 mascot updates
+## v0.7.2 mascot updates
 - Visible happy, sleepy, angry, excited, focused, playful and surprised facial expressions.
 - Automatic sleep after 30 seconds without interaction; tapping wakes Novi.
 - Rapid repeated tapping triggers a playful angry reaction.
@@ -53,3 +53,6 @@ A fresh standalone project. It does not modify or depend on the existing Bolt re
 - Play uses a vertical forward somersault animation.
 
 Note: This is still the PWA. A true Android home-screen App Widget is a separate native Android project; this package does not add that widget.
+
+
+Voice chat: replies use the device's built-in English speech voice with a higher pitch and slower rate for a playful, baby-like effect. Emoji are stripped from speech output only; visible chat text is unchanged. Actual voice quality depends on the Android/browser installed voices.

@@ -19,56 +19,44 @@ function setMascotMood(mood,message,withSound=false){
   if(withSound) playNoviSound(mood);
 }
 
-// All sounds are synthesized locally with Web Audio; no recordings or paid assets.
+// Locally synthesized non-verbal baby-like coos and a plucked-guitar riff.
 let noviAudioContext=null;
 function playNoviSound(kind){
   try{
     const AudioContext=window.AudioContext||window.webkitAudioContext;
-    if(!AudioContext) return;
+    if(!AudioContext)return;
     noviAudioContext=noviAudioContext||new AudioContext();
-    if(noviAudioContext.state==="suspended") noviAudioContext.resume();
-    const ctx=noviAudioContext, now=ctx.currentTime;
-    const tone=(frequency,start,duration,type="sine",volume=.045,endFrequency=null)=>{
-      const osc=ctx.createOscillator(),gain=ctx.createGain();
-      osc.type=type;osc.frequency.setValueAtTime(frequency,start);
-      if(endFrequency) osc.frequency.exponentialRampToValueAtTime(endFrequency,start+duration);
-      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.018);
-      gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-      osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+duration+.025);
+    const ctx=noviAudioContext;if(ctx.state==="suspended")ctx.resume();
+    const now=ctx.currentTime;
+    const coo=(start,base,duration=.34,vowel="ah",bend=1)=>{
+      const oscs=[ctx.createOscillator(),ctx.createOscillator(),ctx.createOscillator()];
+      const filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+      oscs[0].type="sawtooth";oscs[1].type="sine";oscs[2].type="triangle";
+      oscs[0].frequency.setValueAtTime(base,start);oscs[0].frequency.exponentialRampToValueAtTime(base*bend,start+duration*.72);
+      oscs[1].frequency.value=base*2.01;oscs[2].frequency.value=base*3.02;
+      filter.type="bandpass";filter.frequency.value=vowel==="oo"?850:vowel==="ee"?2100:1250;filter.Q.value=1.1;
+      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.055,start+.035);gain.gain.setValueAtTime(.045,start+duration*.42);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+      const mix=ctx.createGain();mix.gain.value=.34;oscs.forEach(o=>o.connect(filter));filter.connect(mix);mix.connect(gain);gain.connect(ctx.destination);
+      oscs.forEach(o=>{o.start(start);o.stop(start+duration+.02);});
     };
-    const noise=(start,duration,volume=.04,filter=1200)=>{
-      const length=Math.max(1,Math.floor(ctx.sampleRate*duration)),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
-      for(let i=0;i<length;i++) data[i]=(Math.random()*2-1)*(1-i/length);
-      const src=ctx.createBufferSource(),filterNode=ctx.createBiquadFilter(),gain=ctx.createGain();
-      src.buffer=buffer;filterNode.type="lowpass";filterNode.frequency.value=filter;
-      gain.gain.setValueAtTime(volume,start);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-      src.connect(filterNode);filterNode.connect(gain);gain.connect(ctx.destination);src.start(start);src.stop(start+duration);
+    const pluck=(start,freq,duration=.34)=>{
+      const a=ctx.createOscillator(),b=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),mix=ctx.createGain();
+      a.type="triangle";b.type="sine";a.frequency.value=freq;b.frequency.value=freq*2.01;filter.type="lowpass";filter.frequency.setValueAtTime(2600,start);filter.frequency.exponentialRampToValueAtTime(700,start+duration);
+      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.12,start+.008);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);mix.gain.value=.5;
+      a.connect(filter);b.connect(filter);filter.connect(mix);mix.connect(gain);gain.connect(ctx.destination);a.start(start);b.start(start);a.stop(start+duration+.02);b.stop(start+duration+.02);
     };
     if(kind==="dance"){
-      // Five-second original drum groove: kick, snare and soft hi-hat.
-      const beat=.5;
-      for(let i=0;i<10;i++){
-        const t=now+i*beat;
-        tone(105,t,.16,"sine",.18,48);
-        if(i%2===1) noise(t+.02,.12,.075,2600);
-        noise(t+.25,.035,.022,8500);
-      }
-    }else if(kind==="hop"){
-      tone(390,now,.34,"sine",.09,95);tone(680,now+.28,.12,"triangle",.035,920);
-    }else if(kind==="play"||kind==="playful"||kind==="excited"){
-      tone(740,now,.13,"sine",.04);tone(990,now+.13,.16,"sine",.045);tone(820,now+.3,.18,"triangle",.035);
-    }else if(kind==="tap"||kind==="happy"){
-      tone(660,now,.11,"sine",.025);tone(880,now+.1,.13,"sine",.025);
-    }else if(kind==="sleepy"){
-      tone(440,now,.35,"sine",.025,330);
-    }else if(kind==="angry"){
-      tone(210,now,.12,"triangle",.05,155);tone(185,now+.13,.16,"triangle",.045,130);
-    }else if(kind==="focused"||kind==="work"){
-      tone(520,now,.08,"sine",.025);tone(620,now+.1,.08,"sine",.025);
-    }else if(kind==="surprised"){
-      tone(420,now,.08,"sine",.04,980);tone(980,now+.09,.18,"sine",.035,720);
-    }
-  }catch(e){/* Audio is optional; animations remain usable if Web Audio is unavailable. */}
+      // Original 6.4-second guitar-like melody, bass notes and light off-beat strums.
+      const notes=[196,247,294,247,220,262,330,262,196,247,294,370,330,294,247,196];
+      notes.forEach((n,i)=>{const t=now+i*.4;pluck(t,n,.34);if(i%4===0)pluck(t,n/2,.42);if(i%2===1)pluck(t+.12,n*1.5,.2);});
+    }else if(kind==="happy"||kind==="tap"){coo(now,520,.26,"ah",1.16);coo(now+.18,650,.28,"ee",.92);}
+    else if(kind==="sleepy"){coo(now,360,.48,"oo",.78);}
+    else if(kind==="angry"){coo(now,260,.22,"ah",.72);coo(now+.2,220,.24,"oo",.82);}
+    else if(kind==="focused"||kind==="work"){coo(now,430,.2,"oo",1.02);}
+    else if(kind==="play"||kind==="playful"||kind==="excited"){coo(now,600,.22,"ee",1.2);coo(now+.16,760,.28,"ah",.88);}
+    else if(kind==="hop"){coo(now,480,.22,"oo",1.35);coo(now+.2,690,.2,"ee",.9);}
+    else if(kind==="surprised"){coo(now,500,.16,"ah",1.5);coo(now+.14,780,.26,"ee",.82);}
+  }catch(e){/* Audio is optional; animations remain available without Web Audio. */}
 }
 function resetMascotIdle(){
   clearTimeout(mascotIdleTimer);
@@ -90,7 +78,7 @@ function runMascotAction(action){
     if(action==="sleep") setMascotMood("happy","I'm awake! What shall we do next?",true);
     else if(currentMood!=="sleepy") setMascotMood("happy","I'm ready for our next adventure!");
     resetMascotIdle();
-  },5500);
+  },6500);
   resetMascotIdle();
 }
 mascot.addEventListener("keydown",event=>{
@@ -162,7 +150,9 @@ let activeUtterance=null;
 function loadSpeechVoice(){
   if(!window.speechSynthesis) return;
   const voices=window.speechSynthesis.getVoices()||[];
-  speechVoice=voices.find(v=>/^en-IN$/i.test(v.lang))
+  speechVoice=voices.find(v=>/^en-IN$/i.test(v.lang) && /female|woman/i.test(v.name))
+    || voices.find(v=>/^en/i.test(v.lang) && /female|woman/i.test(v.name))
+    || voices.find(v=>/^en-IN$/i.test(v.lang))
     || voices.find(v=>/^en-GB$/i.test(v.lang))
     || voices.find(v=>/^en-US$/i.test(v.lang))
     || voices.find(v=>/^en/i.test(v.lang)) || null;
@@ -173,6 +163,14 @@ if(window.speechSynthesis){
   window.speechSynthesis.onvoiceschanged=loadSpeechVoice;
 }
 function setVoiceStatus(message){const status=$("voiceStatus");if(status)status.textContent=message;}
+function cleanTextForSpeech(text){
+  return String(text)
+    .replace(/https?:\/\/\S+/gi," link ")
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu," ")
+    .replace(/[\p{Emoji_Presentation}]/gu," ")
+    .replace(/[^\p{L}\p{N}\p{P}\p{Zs}']/gu," ")
+    .replace(/\s+/g," ").trim();
+}
 function speakChatReply(text){
   const synth=window.speechSynthesis;
   if(!synth || typeof SpeechSynthesisUtterance==="undefined"){
@@ -180,10 +178,10 @@ function speakChatReply(text){
   }
   try{
     synth.cancel();
-    activeUtterance=new SpeechSynthesisUtterance(String(text));
+    activeUtterance=new SpeechSynthesisUtterance(cleanTextForSpeech(text));
     activeUtterance.lang=speechVoice?.lang||"en-IN";
     if(speechVoice) activeUtterance.voice=speechVoice;
-    activeUtterance.rate=0.96;activeUtterance.pitch=1.06;activeUtterance.volume=1;
+    activeUtterance.rate=0.88;activeUtterance.pitch=1.65;activeUtterance.volume=1;
     activeUtterance.onstart=()=>setVoiceStatus("Novi is reading the reply aloud…");
     activeUtterance.onend=()=>{activeUtterance=null;setVoiceStatus("Voice ready. Send another message to hear Novi again.");};
     activeUtterance.onerror=event=>{
