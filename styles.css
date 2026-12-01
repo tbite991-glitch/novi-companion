@@ -121,3 +121,37 @@
 .mascot-wrap.is-dragging{transition:none;z-index:4}
 .mascot-wrap.is-dragging .mascot{animation-play-state:paused!important}
 .mascot{pointer-events:auto}
+
+/* v0.6.1: independent, visible idle roaming plus reliable manual drag */
+.mascot-wrap{left:0;top:0;animation:novi-roam 6.5s ease-in-out infinite alternate;touch-action:none;cursor:grab;will-change:left,top}
+.mascot-wrap.is-dragging{animation-play-state:paused;cursor:grabbing;z-index:4}
+.mascot-wrap.is-dragging .mascot{animation-play-state:paused!important}
+@keyframes novi-roam{
+  0%{transform:translate3d(-18px,0,0)}
+  50%{transform:translate3d(20px,-5px,0)}
+  100%{transform:translate3d(-8px,2px,0)}
+}
+
+
+/* v0.6.2 action polish: longer actions, closed-eye sleep, full spin and work laptop */
+.mascot-wrap.action-dance .mascot{animation:novi-dance-long 5.5s ease-in-out both}
+.mascot-wrap.action-hop .mascot{animation:novi-hop-long 5.5s ease-in-out both}
+.mascot-wrap.action-play .mascot{transform-style:preserve-3d;animation:novi-spin-360 5.5s cubic-bezier(.45,.05,.55,.95) both}
+.mascot-wrap.action-sleep .eye{height:2px!important;top:29px!important;border-radius:5px!important;box-shadow:none!important;background:#e6fff5!important}
+.mascot-wrap.action-sleep .smile{height:5px;top:48px}
+.mascot-wrap.action-work .mascot{animation:novi-work-focus 5.5s ease-in-out both}
+.work-laptop{position:absolute;z-index:5;left:50%;bottom:5px;width:70px;height:48px;transform:translateX(-50%) translateY(8px) scale(.75);opacity:0;pointer-events:none}
+.laptop-screen{position:absolute;left:12px;top:0;width:46px;height:34px;border:3px solid #6e9e8c;border-bottom-width:4px;border-radius:5px 5px 2px 2px;background:#eaf7f0;display:flex;flex-direction:column;gap:4px;padding:6px 5px}
+.laptop-screen i{display:block;height:2px;border-radius:2px;background:#91cbb2;animation:laptop-typing .42s steps(2,end) infinite alternate}
+.laptop-screen i:nth-child(2){width:75%;animation-delay:.12s}.laptop-screen i:nth-child(3){width:55%;animation-delay:.24s}
+.laptop-base{position:absolute;left:5px;bottom:7px;width:60px;height:5px;border-radius:2px 2px 9px 9px;background:#739987}
+.mascot-wrap.action-work .work-laptop{opacity:1;transform:translateX(-50%) translateY(0) scale(1);transition:opacity .25s ease,transform .25s ease}
+.mascot-wrap.action-work .arm.left{animation:work-type-left .22s ease-in-out infinite alternate;transform-origin:top center}
+.mascot-wrap.action-work .arm.right{animation:work-type-right .2s ease-in-out infinite alternate;transform-origin:top center}
+@keyframes novi-dance-long{0%,100%{transform:translateY(0) rotate(0) translateZ(18px)}12%,36%,60%,84%{transform:translateY(-8px) rotate(-12deg) translateZ(22px)}24%,48%,72%{transform:translateY(0) rotate(12deg) translateZ(18px)}}
+@keyframes novi-hop-long{0%,100%{transform:translateY(0) scale(1) translateZ(18px)}8%,24%,40%,56%,72%,88%{transform:translateY(-24px) scale(1.04) translateZ(24px)}16%,32%,48%,64%,80%,96%{transform:translateY(0) scale(1) translateZ(18px)}}
+@keyframes novi-spin-360{0%{transform:rotateZ(0deg) scale(1)}15%{transform:rotateZ(55deg) scale(1.04)}30%{transform:rotateZ(120deg) scale(1)}45%{transform:rotateZ(180deg) scale(1.04)}60%{transform:rotateZ(240deg) scale(1)}75%{transform:rotateZ(300deg) scale(1.04)}100%{transform:rotateZ(360deg) scale(1)}}
+@keyframes novi-work-focus{0%,100%{transform:translateY(0) rotate(0) translateZ(18px)}15%,85%{transform:translateY(2px) rotate(-2deg) translateZ(18px)}50%{transform:translateY(3px) rotate(1deg) translateZ(18px)}}
+@keyframes work-type-left{from{transform:rotate(20deg)}to{transform:rotate(43deg)}}
+@keyframes work-type-right{from{transform:rotate(-20deg)}to{transform:rotate(-43deg)}}
+@keyframes laptop-typing{from{width:38%}to{width:88%}}

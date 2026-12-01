@@ -66,13 +66,15 @@ function runMascotAction(action){
   };
   const mood=action==="sleep"?"sleepy":"happy";
   setMascotMood(mood,messages[action]);
-  mascotWrap.classList.remove("action-dance","action-hop","action-play","action-sleep");
+  mascotWrap.classList.remove("action-dance","action-hop","action-play","action-sleep","action-work");
   void mascotWrap.offsetWidth;
   mascotWrap.classList.add("action-"+action);
   clearTimeout(actionTimer);
-  if(action!=="sleep"){
-    actionTimer=setTimeout(()=>mascotWrap.classList.remove("action-"+action),1900);
-  }
+  // Every selected action runs for about 5.5 seconds before returning to idle.
+  actionTimer=setTimeout(()=>{
+    mascotWrap.classList.remove("action-"+action);
+    if(action==="sleep") setMascotMood("happy","I'm awake! What shall we do next?");
+  },5500);
   $("welcomeText").textContent=messages[action];
   if(action==="dance"||action==="hop"||action==="play") playNoviSound(action);
   resetMascotIdle();
@@ -102,15 +104,19 @@ document.querySelectorAll("[data-novi-action]").forEach(button=>{
   button.addEventListener("click",()=>runMascotAction(button.dataset.noviAction));
 });
 
-// Drag Novi around the hero area. Pointer capture keeps movement working on touch screens.
+// Drag Novi freely with touch or mouse. Use left/top offsets so CSS character animations
+// cannot overwrite the user's position. Pointer capture keeps touch drags continuous.
 let dragState=null, dragX=0, dragY=0;
 function clampMascotPosition(x,y){
-  const hero=mascotWrap.closest(".hero"), r=hero.getBoundingClientRect();
-  const maxX=Math.max(0,(r.width-mascotWrap.offsetWidth)/2);
-  const maxY=Math.max(0,r.height-mascotWrap.offsetHeight-8);
+  const hero=mascotWrap.closest(".hero"), heroRect=hero.getBoundingClientRect();
+  const maxX=Math.max(0,(heroRect.width-mascotWrap.offsetWidth)/2-4);
+  const maxY=Math.max(0,heroRect.height-mascotWrap.offsetHeight-8);
   return {x:Math.max(-maxX,Math.min(maxX,x)),y:Math.max(-18,Math.min(maxY,y))};
 }
-function applyMascotPosition(x,y){const p=clampMascotPosition(x,y);dragX=p.x;dragY=p.y;mascotWrap.style.transform=`translate3d(${dragX}px,${dragY}px,0)`;}
+function applyMascotPosition(x,y){
+  const p=clampMascotPosition(x,y);dragX=p.x;dragY=p.y;
+  mascotWrap.style.left=dragX+"px";mascotWrap.style.top=dragY+"px";
+}
 mascotWrap.addEventListener("pointerdown",event=>{
   if(event.target.closest("[data-novi-action]")) return;
   if(event.pointerType==="mouse" && event.button!==0) return;
@@ -127,12 +133,14 @@ mascotWrap.addEventListener("pointermove",event=>{
 function finishMascotDrag(event){
   if(!dragState || dragState.pointerId!==event.pointerId) return;
   const moved=dragState.moved;dragState=null;mascotWrap.classList.remove("is-dragging");
-  if(moved) setTimeout(()=>{mascotWrap.dataset.dragged="false";},80);
+  if(moved) setTimeout(()=>{mascotWrap.dataset.dragged="false";},120);
 }
-mascotWrap.addEventListener("pointerup",finishMascotDrag);mascotWrap.addEventListener("pointercancel",finishMascotDrag);
+mascotWrap.addEventListener("pointerup",finishMascotDrag);
+mascotWrap.addEventListener("pointercancel",finishMascotDrag);
 mascot.addEventListener("keydown",event=>{
   const step=event.shiftKey?28:12;let x=dragX,y=dragY;
-  if(event.key==="ArrowLeft")x-=step;else if(event.key==="ArrowRight")x+=step;else if(event.key==="ArrowUp")y-=step;else if(event.key==="ArrowDown")y+=step;else return;
+  if(event.key==="ArrowLeft")x-=step;else if(event.key==="ArrowRight")x+=step;
+  else if(event.key==="ArrowUp")y-=step;else if(event.key==="ArrowDown")y+=step;else return;
   event.preventDefault();applyMascotPosition(x,y);
 });
 resetMascotIdle();
@@ -157,40 +165,56 @@ const guides={
 };
 document.querySelectorAll("[data-issue]").forEach(b=>b.addEventListener("click",()=>{const key=b.dataset.issue;const panel=$("guidePanel");panel.hidden=false;panel.innerHTML="";const h=document.createElement("h3");h.textContent=b.querySelector("b").textContent;const ol=document.createElement("ol");guides[key].forEach(s=>{const li=document.createElement("li");li.textContent=s;ol.append(li)});const done=document.createElement("p");done.className="muted small";done.textContent="If these steps don't help, note the exact error message and your phone model before trying more advanced fixes.";panel.append(h,ol,done);panel.scrollIntoView({behavior:"smooth",block:"nearest"})}));
 
-// Chat replies are read aloud by default. The toggle can turn this off.
+// Chat replies are read aloud by default. This uses the phone/browser's built-in TTS.
 let speakReplies=true;
 let speechVoice=null;
 let activeUtterance=null;
 function loadSpeechVoice(){
-  if(!("speechSynthesis" in window)) return;
-  const voices=speechSynthesis.getVoices();
-  speechVoice=voices.find(v=>/^en-IN$/i.test(v.lang)) || voices.find(v=>/^en-GB$/i.test(v.lang)) || voices.find(v=>/^en-US$/i.test(v.lang)) || voices.find(v=>/^en/i.test(v.lang)) || null;
+  if(!window.speechSynthesis) return;
+  const voices=window.speechSynthesis.getVoices()||[];
+  speechVoice=voices.find(v=>/^en-IN$/i.test(v.lang))
+    || voices.find(v=>/^en-GB$/i.test(v.lang))
+    || voices.find(v=>/^en-US$/i.test(v.lang))
+    || voices.find(v=>/^en/i.test(v.lang)) || null;
 }
-if("speechSynthesis" in window){loadSpeechVoice();speechSynthesis.onvoiceschanged=loadSpeechVoice;}
+if(window.speechSynthesis){
+  loadSpeechVoice();
+  window.speechSynthesis.addEventListener?.("voiceschanged",loadSpeechVoice);
+  window.speechSynthesis.onvoiceschanged=loadSpeechVoice;
+}
+function setVoiceStatus(message){const status=$("voiceStatus");if(status)status.textContent=message;}
 function speakChatReply(text){
-  if(!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)){
-    $("voiceStatus").textContent="Read aloud is not supported by this browser. Try Chrome on Android.";return;
+  const synth=window.speechSynthesis;
+  if(!synth || typeof SpeechSynthesisUtterance==="undefined"){
+    setVoiceStatus("Read aloud isn't supported here. Try Chrome on Android.");return;
   }
   try{
-    speechSynthesis.cancel();
-    activeUtterance=new SpeechSynthesisUtterance(text);
-    activeUtterance.lang=speechVoice?.lang || "en-IN";
+    synth.cancel();
+    activeUtterance=new SpeechSynthesisUtterance(String(text));
+    activeUtterance.lang=speechVoice?.lang||"en-IN";
     if(speechVoice) activeUtterance.voice=speechVoice;
-    activeUtterance.rate=0.96;activeUtterance.pitch=1.08;activeUtterance.volume=1;
-    activeUtterance.onerror=()=>{$("voiceStatus").textContent="Voice playback failed. Check your device's text-to-speech settings.";};
-    activeUtterance.onend=()=>{activeUtterance=null;};
-    speechSynthesis.resume();speechSynthesis.speak(activeUtterance);
-    $("voiceStatus").textContent="Reading Novi's reply aloud…";
-  }catch(error){$("voiceStatus").textContent="Couldn't play the reply. Check your device's text-to-speech settings.";}
+    activeUtterance.rate=0.96;activeUtterance.pitch=1.06;activeUtterance.volume=1;
+    activeUtterance.onstart=()=>setVoiceStatus("Novi is reading the reply aloud…");
+    activeUtterance.onend=()=>{activeUtterance=null;setVoiceStatus("Voice ready. Send another message to hear Novi again.");};
+    activeUtterance.onerror=event=>{
+      activeUtterance=null;
+      setVoiceStatus("Voice playback failed ("+(event.error||"unknown error")+"). Check Android Text-to-speech settings.");
+    };
+    // Give Android Chrome a fresh speech queue after cancel() before speaking.
+    const utterance=activeUtterance;
+    setTimeout(()=>{if(speakReplies && activeUtterance===utterance){synth.resume();synth.speak(utterance);}},80);
+  }catch(error){setVoiceStatus("Couldn't play the reply. Check Android Text-to-speech settings.");}
 }
 $("ttsBtn").addEventListener("click",()=>{
   speakReplies=!speakReplies;
   $("ttsBtn").textContent=speakReplies?"🔊 Read replies: on":"🔈 Read replies: off";
   $("ttsBtn").setAttribute("aria-pressed",String(speakReplies));
-  if(!speakReplies && "speechSynthesis" in window){speechSynthesis.cancel();activeUtterance=null;}
+  if(!speakReplies && window.speechSynthesis){window.speechSynthesis.cancel();activeUtterance=null;setVoiceStatus("Read aloud is off.");}
+  else setVoiceStatus("Read aloud is on. Novi will speak new chat replies.");
 });
 function addBubble(text,who){
-  const div=document.createElement("div");div.className="bubble "+who;div.textContent=text;$("chatLog").append(div);$("chatLog").scrollTop=$("chatLog").scrollHeight;
+  const div=document.createElement("div");div.className="bubble "+who;div.textContent=text;
+  $("chatLog").append(div);$("chatLog").scrollTop=$("chatLog").scrollHeight;
   if(who==="bot" && speakReplies) speakChatReply(text);
 }
 function mockReply(message){const m=message.toLowerCase();if(/wifi|wi-fi|bluetooth|battery|storage|notification|crash|freez/.test(m))return "I can help troubleshoot that. Open Phone Helper and choose the closest issue. I'll guide you step by step. This is demo mode, so I don't have live device diagnostics.";if(/hello|hi|hey/.test(m))return "Hey there! 😊 What would you like to work on today?";if(/who are you|what are you/.test(m))return "I'm Novi — your personal companion and guided Android helper. I'm running in offline demo mode right now.";return "Thanks for sharing that. I'm currently running in demo mode, so I can't generate a real GPT answer yet. The chat interface is ready for a future secure AI connection, but no API calls or charges are being made."}
