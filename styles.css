@@ -115,3 +115,9 @@
   25%{opacity:1}
   100%{opacity:0;transform:translate(18px,-24px) scale(1.15)}
 }
+
+/* v0.6 touch drag reliability */
+.mascot-wrap{touch-action:none;will-change:transform}
+.mascot-wrap.is-dragging{transition:none;z-index:4}
+.mascot-wrap.is-dragging .mascot{animation-play-state:paused!important}
+.mascot{pointer-events:auto}

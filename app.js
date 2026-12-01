@@ -77,6 +77,9 @@ function runMascotAction(action){
   if(action==="dance"||action==="hop"||action==="play") playNoviSound(action);
   resetMascotIdle();
 }
+mascot.addEventListener("keydown",event=>{
+  if(event.key==="Enter" || event.key===" "){event.preventDefault();mascot.click();}
+});
 mascot.addEventListener("click",()=>{
   if(mascotWrap.dataset.dragged==="true"){mascotWrap.dataset.dragged="false";return;}
   clearTimeout(mascotTapReset);
@@ -99,32 +102,39 @@ document.querySelectorAll("[data-novi-action]").forEach(button=>{
   button.addEventListener("click",()=>runMascotAction(button.dataset.noviAction));
 });
 
-// Drag Novi freely within the hero area, keeping the greeting and the rest of the page unobstructed.
+// Drag Novi around the hero area. Pointer capture keeps movement working on touch screens.
 let dragState=null, dragX=0, dragY=0;
+function clampMascotPosition(x,y){
+  const hero=mascotWrap.closest(".hero"), r=hero.getBoundingClientRect();
+  const maxX=Math.max(0,(r.width-mascotWrap.offsetWidth)/2);
+  const maxY=Math.max(0,r.height-mascotWrap.offsetHeight-8);
+  return {x:Math.max(-maxX,Math.min(maxX,x)),y:Math.max(-18,Math.min(maxY,y))};
+}
+function applyMascotPosition(x,y){const p=clampMascotPosition(x,y);dragX=p.x;dragY=p.y;mascotWrap.style.transform=`translate3d(${dragX}px,${dragY}px,0)`;}
 mascotWrap.addEventListener("pointerdown",event=>{
-  if(event.target.closest("button")) return;
-  const hero=mascotWrap.closest(".hero");
-  const rect=hero.getBoundingClientRect();
-  dragState={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,baseX:dragX,baseY:dragY,heroRect:rect};
-  mascotWrap.setPointerCapture(event.pointerId);
+  if(event.target.closest("[data-novi-action]")) return;
+  if(event.pointerType==="mouse" && event.button!==0) return;
+  dragState={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,baseX:dragX,baseY:dragY,moved:false};
+  try{mascotWrap.setPointerCapture(event.pointerId);}catch(error){}
+  event.preventDefault();
 });
 mascotWrap.addEventListener("pointermove",event=>{
   if(!dragState || dragState.pointerId!==event.pointerId) return;
-  const dx=event.clientX-dragState.startX, dy=event.clientY-dragState.startY;
-  if(Math.abs(dx)+Math.abs(dy)>5){mascotWrap.classList.add("is-dragging");mascotWrap.dataset.dragged="true";}
-  const maxX=Math.max(0,(dragState.heroRect.width-mascotWrap.offsetWidth)/2);
-  const maxY=Math.max(0,dragState.heroRect.height-mascotWrap.offsetHeight);
-  dragX=Math.max(-maxX,Math.min(maxX,dragState.baseX+dx));
-  dragY=Math.max(-20,Math.min(maxY,dragState.baseY+dy));
-  mascotWrap.style.transform=`translate(${dragX}px, ${dragY}px)`;
+  const dx=event.clientX-dragState.startX,dy=event.clientY-dragState.startY;
+  if(Math.abs(dx)+Math.abs(dy)>4){dragState.moved=true;mascotWrap.classList.add("is-dragging");mascotWrap.dataset.dragged="true";}
+  if(dragState.moved) applyMascotPosition(dragState.baseX+dx,dragState.baseY+dy);
 });
 function finishMascotDrag(event){
   if(!dragState || dragState.pointerId!==event.pointerId) return;
-  dragState=null;
-  mascotWrap.classList.remove("is-dragging");
+  const moved=dragState.moved;dragState=null;mascotWrap.classList.remove("is-dragging");
+  if(moved) setTimeout(()=>{mascotWrap.dataset.dragged="false";},80);
 }
-mascotWrap.addEventListener("pointerup",finishMascotDrag);
-mascotWrap.addEventListener("pointercancel",finishMascotDrag);
+mascotWrap.addEventListener("pointerup",finishMascotDrag);mascotWrap.addEventListener("pointercancel",finishMascotDrag);
+mascot.addEventListener("keydown",event=>{
+  const step=event.shiftKey?28:12;let x=dragX,y=dragY;
+  if(event.key==="ArrowLeft")x-=step;else if(event.key==="ArrowRight")x+=step;else if(event.key==="ArrowUp")y-=step;else if(event.key==="ArrowDown")y+=step;else return;
+  event.preventDefault();applyMascotPosition(x,y);
+});
 resetMascotIdle();
 
 const DB_NAME="novi-local-v1";
@@ -147,9 +157,42 @@ const guides={
 };
 document.querySelectorAll("[data-issue]").forEach(b=>b.addEventListener("click",()=>{const key=b.dataset.issue;const panel=$("guidePanel");panel.hidden=false;panel.innerHTML="";const h=document.createElement("h3");h.textContent=b.querySelector("b").textContent;const ol=document.createElement("ol");guides[key].forEach(s=>{const li=document.createElement("li");li.textContent=s;ol.append(li)});const done=document.createElement("p");done.className="muted small";done.textContent="If these steps don't help, note the exact error message and your phone model before trying more advanced fixes.";panel.append(h,ol,done);panel.scrollIntoView({behavior:"smooth",block:"nearest"})}));
 
-let speakReplies=false;
-$("ttsBtn").addEventListener("click",()=>{speakReplies=!speakReplies;$("ttsBtn").textContent=speakReplies?"🔊 Read replies: on":"🔈 Read replies: off";$("ttsBtn").setAttribute("aria-pressed",String(speakReplies));if(!speakReplies&&"speechSynthesis"in window)speechSynthesis.cancel()});
-function addBubble(text,who){const div=document.createElement("div");div.className="bubble "+who;div.textContent=text;$("chatLog").append(div);$("chatLog").scrollTop=$("chatLog").scrollHeight;if(who==="bot"&&speakReplies&&"speechSynthesis"in window){speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="en-IN";utterance.rate=0.9;utterance.pitch=1.45;utterance.volume=0.9;speechSynthesis.speak(utterance)}}
+// Chat replies are read aloud by default. The toggle can turn this off.
+let speakReplies=true;
+let speechVoice=null;
+let activeUtterance=null;
+function loadSpeechVoice(){
+  if(!("speechSynthesis" in window)) return;
+  const voices=speechSynthesis.getVoices();
+  speechVoice=voices.find(v=>/^en-IN$/i.test(v.lang)) || voices.find(v=>/^en-GB$/i.test(v.lang)) || voices.find(v=>/^en-US$/i.test(v.lang)) || voices.find(v=>/^en/i.test(v.lang)) || null;
+}
+if("speechSynthesis" in window){loadSpeechVoice();speechSynthesis.onvoiceschanged=loadSpeechVoice;}
+function speakChatReply(text){
+  if(!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)){
+    $("voiceStatus").textContent="Read aloud is not supported by this browser. Try Chrome on Android.";return;
+  }
+  try{
+    speechSynthesis.cancel();
+    activeUtterance=new SpeechSynthesisUtterance(text);
+    activeUtterance.lang=speechVoice?.lang || "en-IN";
+    if(speechVoice) activeUtterance.voice=speechVoice;
+    activeUtterance.rate=0.96;activeUtterance.pitch=1.08;activeUtterance.volume=1;
+    activeUtterance.onerror=()=>{$("voiceStatus").textContent="Voice playback failed. Check your device's text-to-speech settings.";};
+    activeUtterance.onend=()=>{activeUtterance=null;};
+    speechSynthesis.resume();speechSynthesis.speak(activeUtterance);
+    $("voiceStatus").textContent="Reading Novi's reply aloud…";
+  }catch(error){$("voiceStatus").textContent="Couldn't play the reply. Check your device's text-to-speech settings.";}
+}
+$("ttsBtn").addEventListener("click",()=>{
+  speakReplies=!speakReplies;
+  $("ttsBtn").textContent=speakReplies?"🔊 Read replies: on":"🔈 Read replies: off";
+  $("ttsBtn").setAttribute("aria-pressed",String(speakReplies));
+  if(!speakReplies && "speechSynthesis" in window){speechSynthesis.cancel();activeUtterance=null;}
+});
+function addBubble(text,who){
+  const div=document.createElement("div");div.className="bubble "+who;div.textContent=text;$("chatLog").append(div);$("chatLog").scrollTop=$("chatLog").scrollHeight;
+  if(who==="bot" && speakReplies) speakChatReply(text);
+}
 function mockReply(message){const m=message.toLowerCase();if(/wifi|wi-fi|bluetooth|battery|storage|notification|crash|freez/.test(m))return "I can help troubleshoot that. Open Phone Helper and choose the closest issue. I'll guide you step by step. This is demo mode, so I don't have live device diagnostics.";if(/hello|hi|hey/.test(m))return "Hey there! 😊 What would you like to work on today?";if(/who are you|what are you/.test(m))return "I'm Novi — your personal companion and guided Android helper. I'm running in offline demo mode right now.";return "Thanks for sharing that. I'm currently running in demo mode, so I can't generate a real GPT answer yet. The chat interface is ready for a future secure AI connection, but no API calls or charges are being made."}
 function sendMessage(){const input=$("chatInput"),msg=input.value.trim();if(!msg)return;addBubble(msg,"user");input.value="";setTimeout(()=>addBubble(mockReply(msg),"bot"),350)}
 $("sendBtn").addEventListener("click",sendMessage);$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage()});

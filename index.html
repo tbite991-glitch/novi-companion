@@ -21,9 +21,9 @@
     <main>
       <section id="home" class="screen active">
         <div class="hero">
-          <div class="mascot-wrap" aria-label="Novi mascot">
+          <div class="mascot-wrap mascot-interactive" aria-label="Novi mascot">
             <div class="antenna"></div><div class="antenna-dot"></div>
-            <div class="mascot">
+            <div class="mascot" id="noviMascot" role="button" tabindex="0" aria-label="Novi mascot. Tap to interact.">
               <div class="ear left"></div><div class="ear right"></div>
               <div class="face">
                 <span class="eye"></span><span class="eye"></span>
@@ -36,7 +36,7 @@
             <span class="sleep-zzz" aria-hidden="true">Zzz</span>
           </div>
           <div class="welcome-card" id="welcomeCard">
-            <p id="welcomeText">Hiii! I'm Novi. I'm so happy you're here. What shall we do?</p>
+            <p id="welcomeText">Hey, I am Novi! I'm happy you're here. What shall we do?</p>
             <div class="novi-actions" aria-label="Novi actions">
               <button type="button" data-novi-action="dance">Dance</button>
               <button type="button" data-novi-action="work">Work</button>
@@ -46,7 +46,7 @@
             </div>
           </div>
           <p class="eyebrow">YOUR LITTLE HELPER</p>
-          <h1>Hey, I'm Novi<span class="wave"> ✨</span></h1>
+          <h1>Hey, I am Novi<span class="wave"> ✨</span></h1>
           <p class="muted intro">A little help with your day, your phone, and the things on your mind.</p>
         </div>
 
@@ -61,7 +61,7 @@
       </section>
 
       <section id="chat" class="screen">
-        <div class="page-heading"><button class="back-button" data-go="home">←</button><div><h1>Ask Novi</h1><p class="muted small">Text or voice — your choice</p></div><button id="ttsBtn" class="quiet-button" aria-pressed="false">🔈 Read replies: off</button></div>
+        <div class="page-heading"><button class="back-button" data-go="home">←</button><div><h1>Ask Novi</h1><p class="muted small">Text or voice — your choice</p></div><button id="ttsBtn" class="quiet-button" aria-pressed="true">🔊 Read replies: on</button></div>
         <div id="chatLog" class="chat-log" aria-live="polite">
           <div class="bubble bot">Hi! I'm here. Ask me something, or tell me what's going on. 💚</div>
           <div class="mock-label">DEMO MODE · AI API NOT CONNECTED</div>
