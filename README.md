@@ -42,3 +42,14 @@ A fresh standalone project. It does not modify or depend on the existing Bolt re
 - Audit permission prompts on real devices.
 - Review security and accessibility.
 - Add a privacy policy before collecting or transmitting personal data.
+
+
+## v0.7.0 mascot updates
+- Visible happy, sleepy, angry, excited, focused, playful and surprised facial expressions.
+- Automatic sleep after 30 seconds without interaction; tapping wakes Novi.
+- Rapid repeated tapping triggers a playful angry reaction.
+- Locally synthesized non-verbal sound effects for moods and actions.
+- Dance uses an original five-second synthesized drum rhythm.
+- Play uses a vertical forward somersault animation.
+
+Note: This is still the PWA. A true Android home-screen App Widget is a separate native Android project; this package does not add that widget.

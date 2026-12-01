@@ -5,17 +5,21 @@ function go(name){screens.forEach(s=>s.classList.toggle("active",s.id===name));n
 document.querySelectorAll("[data-go]").forEach(el=>el.addEventListener("click",()=>go(el.dataset.go)));
 $("settingsBtn").addEventListener("click",()=>go("settings"));
 
-// Novi mascot interactions: expressive taps, action buttons, cute browser voice, and drag movement.
+// Novi mascot interactions: visible expressions, non-verbal sounds, actions and idle sleep.
 const mascot=$("noviMascot");
 const mascotWrap=document.querySelector(".mascot-wrap");
 let mascotTaps=0, mascotTapReset=null, mascotIdleTimer=null, actionTimer=null;
-function setMascotMood(mood,message){
-  mascot.classList.remove("expression-happy","expression-sad","expression-angry","expression-sleepy");
-  mascot.classList.add("expression-"+mood);
-  $("welcomeText").textContent=message;
+let currentMood="happy";
+function setMascotMood(mood,message,withSound=false){
+  mascotWrap.classList.remove("expression-happy","expression-sad","expression-angry","expression-sleepy","expression-excited","expression-focused","expression-playful","expression-surprised");
+  mascotWrap.classList.add("expression-"+mood);
+  currentMood=mood;
+  if(message) $("welcomeText").textContent=message;
   mascot.setAttribute("aria-label",`Novi looks ${mood}. Tap to interact.`);
+  if(withSound) playNoviSound(mood);
 }
-// Non-verbal Novi sound effects only. No spoken words are played by mascot actions.
+
+// All sounds are synthesized locally with Web Audio; no recordings or paid assets.
 let noviAudioContext=null;
 function playNoviSound(kind){
   try{
@@ -24,125 +28,111 @@ function playNoviSound(kind){
     noviAudioContext=noviAudioContext||new AudioContext();
     if(noviAudioContext.state==="suspended") noviAudioContext.resume();
     const ctx=noviAudioContext, now=ctx.currentTime;
-    const tone=(frequency,start,duration,type="sine",volume=0.055)=>{
-      const osc=ctx.createOscillator(), gain=ctx.createGain();
+    const tone=(frequency,start,duration,type="sine",volume=.045,endFrequency=null)=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
       osc.type=type;osc.frequency.setValueAtTime(frequency,start);
-      gain.gain.setValueAtTime(0.0001,start);
-      gain.gain.exponentialRampToValueAtTime(volume,start+0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0001,start+duration);
-      osc.connect(gain);gain.connect(ctx.destination);
-      osc.start(start);osc.stop(start+duration+0.03);
+      if(endFrequency) osc.frequency.exponentialRampToValueAtTime(endFrequency,start+duration);
+      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.018);
+      gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+      osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+duration+.025);
+    };
+    const noise=(start,duration,volume=.04,filter=1200)=>{
+      const length=Math.max(1,Math.floor(ctx.sampleRate*duration)),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+      for(let i=0;i<length;i++) data[i]=(Math.random()*2-1)*(1-i/length);
+      const src=ctx.createBufferSource(),filterNode=ctx.createBiquadFilter(),gain=ctx.createGain();
+      src.buffer=buffer;filterNode.type="lowpass";filterNode.frequency.value=filter;
+      gain.gain.setValueAtTime(volume,start);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+      src.connect(filterNode);filterNode.connect(gain);gain.connect(ctx.destination);src.start(start);src.stop(start+duration);
     };
     if(kind==="dance"){
-      tone(523,now,.16,"triangle");tone(659,now+.17,.16,"triangle");tone(784,now+.34,.23,"triangle");
+      // Five-second original drum groove: kick, snare and soft hi-hat.
+      const beat=.5;
+      for(let i=0;i<10;i++){
+        const t=now+i*beat;
+        tone(105,t,.16,"sine",.18,48);
+        if(i%2===1) noise(t+.02,.12,.075,2600);
+        noise(t+.25,.035,.022,8500);
+      }
     }else if(kind==="hop"){
-      const osc=ctx.createOscillator(),gain=ctx.createGain();
-      osc.type="sine";osc.frequency.setValueAtTime(420,now);
-      osc.frequency.exponentialRampToValueAtTime(115,now+.28);
-      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.12,now+.025);
-      gain.gain.exponentialRampToValueAtTime(.0001,now+.31);
-      osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+.34);
-    }else if(kind==="play"){
-      tone(740,now,.12,"sine",.035);tone(880,now+.13,.16,"sine",.035);
-    }else if(kind==="tap"){
-      tone(660,now,.12,"sine",.025);
+      tone(390,now,.34,"sine",.09,95);tone(680,now+.28,.12,"triangle",.035,920);
+    }else if(kind==="play"||kind==="playful"||kind==="excited"){
+      tone(740,now,.13,"sine",.04);tone(990,now+.13,.16,"sine",.045);tone(820,now+.3,.18,"triangle",.035);
+    }else if(kind==="tap"||kind==="happy"){
+      tone(660,now,.11,"sine",.025);tone(880,now+.1,.13,"sine",.025);
+    }else if(kind==="sleepy"){
+      tone(440,now,.35,"sine",.025,330);
+    }else if(kind==="angry"){
+      tone(210,now,.12,"triangle",.05,155);tone(185,now+.13,.16,"triangle",.045,130);
+    }else if(kind==="focused"||kind==="work"){
+      tone(520,now,.08,"sine",.025);tone(620,now+.1,.08,"sine",.025);
+    }else if(kind==="surprised"){
+      tone(420,now,.08,"sine",.04,980);tone(980,now+.09,.18,"sine",.035,720);
     }
-  }catch(e){/* Sound is an optional enhancement; keep all actions usable without it. */}
+  }catch(e){/* Audio is optional; animations remain usable if Web Audio is unavailable. */}
 }
 function resetMascotIdle(){
   clearTimeout(mascotIdleTimer);
   mascotIdleTimer=setTimeout(()=>{
     mascotTaps=0;
-    setMascotMood("sleepy","Novi is getting sleepy. Tap to wake me.");
-  },18000);
+    if(actionTimer) return resetMascotIdle();
+    setMascotMood("sleepy","Novi has dozed off. Tap to wake me.",true);
+  },30000);
 }
 function runMascotAction(action){
-  const messages={
-    dance:"Let's dance!",
-    work:"Let's focus and get things done.",
-    hop:"Boing!",
-    play:"Let's play together!",
-    sleep:"Novi is taking a tiny nap."
-  };
-  const mood=action==="sleep"?"sleepy":"happy";
-  setMascotMood(mood,messages[action]);
+  const messages={dance:"Let's dance!",work:"Time to focus and get things done.",hop:"Boing!",play:"Wheee! Let's play!",sleep:"Novi is taking a tiny nap."};
+  const mood={dance:"excited",work:"focused",hop:"happy",play:"playful",sleep:"sleepy"}[action]||"happy";
+  setMascotMood(mood,messages[action],true);
   mascotWrap.classList.remove("action-dance","action-hop","action-play","action-sleep","action-work");
-  void mascotWrap.offsetWidth;
-  mascotWrap.classList.add("action-"+action);
+  void mascotWrap.offsetWidth;mascotWrap.classList.add("action-"+action);
   clearTimeout(actionTimer);
-  // Every selected action runs for about 5.5 seconds before returning to idle.
   actionTimer=setTimeout(()=>{
-    mascotWrap.classList.remove("action-"+action);
-    if(action==="sleep") setMascotMood("happy","I'm awake! What shall we do next?");
+    mascotWrap.classList.remove("action-"+action);actionTimer=null;
+    if(action==="sleep") setMascotMood("happy","I'm awake! What shall we do next?",true);
+    else if(currentMood!=="sleepy") setMascotMood("happy","I'm ready for our next adventure!");
+    resetMascotIdle();
   },5500);
-  $("welcomeText").textContent=messages[action];
-  if(action==="dance"||action==="hop"||action==="play") playNoviSound(action);
   resetMascotIdle();
 }
 mascot.addEventListener("keydown",event=>{
-  if(event.key==="Enter" || event.key===" "){event.preventDefault();mascot.click();}
+  if(event.key==="Enter"||event.key===" "){event.preventDefault();mascot.click();}
 });
 mascot.addEventListener("click",()=>{
   if(mascotWrap.dataset.dragged==="true"){mascotWrap.dataset.dragged="false";return;}
-  clearTimeout(mascotTapReset);
-  mascotTaps++;
-  if(mascotTaps>=4){
-    setMascotMood("angry","That's enough tapping. Let's be gentle.");
-    mascotTaps=0;
-  }else if(mascotTaps===1){
-    setMascotMood("happy","That feels nice!");
-    playNoviSound("tap");
-  }else if(mascotTaps===2){
-    setMascotMood("happy","Hehe! Again?");
-  }else{
-    setMascotMood("happy","You made me smile!");
-  }
-  mascotTapReset=setTimeout(()=>{mascotTaps=0;},2200);
+  clearTimeout(mascotTapReset);mascotTaps++;
+  if(currentMood==="sleepy"){
+    mascotTaps=1;setMascotMood("happy","Good morning! I'm awake again.",true);
+  }else if(mascotTaps>=4){
+    setMascotMood("angry","Hehe—too many taps! Give me a little space.",true);mascotTaps=0;
+  }else if(mascotTaps===1){setMascotMood("happy","That feels nice!",true);}
+  else if(mascotTaps===2){setMascotMood("happy","Hehe! Again?");}
+  else{setMascotMood("playful","You're making me giggle!",true);}
+  mascotTapReset=setTimeout(()=>{mascotTaps=0;if(currentMood==="angry")setMascotMood("happy","All good again!");},2200);
   resetMascotIdle();
 });
-document.querySelectorAll("[data-novi-action]").forEach(button=>{
-  button.addEventListener("click",()=>runMascotAction(button.dataset.noviAction));
-});
+document.querySelectorAll("[data-novi-action]").forEach(button=>button.addEventListener("click",()=>runMascotAction(button.dataset.noviAction)));
 
-// Drag Novi freely with touch or mouse. Use left/top offsets so CSS character animations
-// cannot overwrite the user's position. Pointer capture keeps touch drags continuous.
-let dragState=null, dragX=0, dragY=0;
+// Drag Novi within the visible home hero area (the PWA cannot float over other Android apps).
+let dragState=null,dragX=0,dragY=0;
 function clampMascotPosition(x,y){
-  const hero=mascotWrap.closest(".hero"), heroRect=hero.getBoundingClientRect();
-  const maxX=Math.max(0,(heroRect.width-mascotWrap.offsetWidth)/2-4);
-  const maxY=Math.max(0,heroRect.height-mascotWrap.offsetHeight-8);
-  return {x:Math.max(-maxX,Math.min(maxX,x)),y:Math.max(-18,Math.min(maxY,y))};
+  const hero=mascotWrap.closest(".hero"),r=hero.getBoundingClientRect();
+  const maxX=Math.max(0,(r.width-mascotWrap.offsetWidth)/2-4),maxY=Math.max(0,r.height-mascotWrap.offsetHeight-8);
+  return{x:Math.max(-maxX,Math.min(maxX,x)),y:Math.max(-18,Math.min(maxY,y))};
 }
-function applyMascotPosition(x,y){
-  const p=clampMascotPosition(x,y);dragX=p.x;dragY=p.y;
-  mascotWrap.style.left=dragX+"px";mascotWrap.style.top=dragY+"px";
-}
+function applyMascotPosition(x,y){const p=clampMascotPosition(x,y);dragX=p.x;dragY=p.y;mascotWrap.style.left=dragX+"px";mascotWrap.style.top=dragY+"px";}
 mascotWrap.addEventListener("pointerdown",event=>{
-  if(event.target.closest("[data-novi-action]")) return;
-  if(event.pointerType==="mouse" && event.button!==0) return;
+  if(event.target.closest("[data-novi-action]"))return;if(event.pointerType==="mouse"&&event.button!==0)return;
   dragState={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,baseX:dragX,baseY:dragY,moved:false};
-  try{mascotWrap.setPointerCapture(event.pointerId);}catch(error){}
-  event.preventDefault();
+  try{mascotWrap.setPointerCapture(event.pointerId);}catch(error){}event.preventDefault();
 });
 mascotWrap.addEventListener("pointermove",event=>{
-  if(!dragState || dragState.pointerId!==event.pointerId) return;
+  if(!dragState||dragState.pointerId!==event.pointerId)return;
   const dx=event.clientX-dragState.startX,dy=event.clientY-dragState.startY;
   if(Math.abs(dx)+Math.abs(dy)>4){dragState.moved=true;mascotWrap.classList.add("is-dragging");mascotWrap.dataset.dragged="true";}
-  if(dragState.moved) applyMascotPosition(dragState.baseX+dx,dragState.baseY+dy);
+  if(dragState.moved)applyMascotPosition(dragState.baseX+dx,dragState.baseY+dy);
 });
-function finishMascotDrag(event){
-  if(!dragState || dragState.pointerId!==event.pointerId) return;
-  const moved=dragState.moved;dragState=null;mascotWrap.classList.remove("is-dragging");
-  if(moved) setTimeout(()=>{mascotWrap.dataset.dragged="false";},120);
-}
-mascotWrap.addEventListener("pointerup",finishMascotDrag);
-mascotWrap.addEventListener("pointercancel",finishMascotDrag);
-mascot.addEventListener("keydown",event=>{
-  const step=event.shiftKey?28:12;let x=dragX,y=dragY;
-  if(event.key==="ArrowLeft")x-=step;else if(event.key==="ArrowRight")x+=step;
-  else if(event.key==="ArrowUp")y-=step;else if(event.key==="ArrowDown")y+=step;else return;
-  event.preventDefault();applyMascotPosition(x,y);
-});
+function finishMascotDrag(event){if(!dragState||dragState.pointerId!==event.pointerId)return;const moved=dragState.moved;dragState=null;mascotWrap.classList.remove("is-dragging");if(moved)setTimeout(()=>mascotWrap.dataset.dragged="false",120);}
+mascotWrap.addEventListener("pointerup",finishMascotDrag);mascotWrap.addEventListener("pointercancel",finishMascotDrag);
+mascot.addEventListener("keydown",event=>{const step=event.shiftKey?28:12;let x=dragX,y=dragY;if(event.key==="ArrowLeft")x-=step;else if(event.key==="ArrowRight")x+=step;else if(event.key==="ArrowUp")y-=step;else if(event.key==="ArrowDown")y+=step;else return;event.preventDefault();applyMascotPosition(x,y);});
 resetMascotIdle();
 
 const DB_NAME="novi-local-v1";

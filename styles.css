@@ -23,19 +23,19 @@
 .spark-one{right:12px;top:42px}.spark-two{left:9px;top:88px}
 /* Expressions */
 .mascot-wrap.expression-happy .mascot{animation:happy-bounce .62s ease}
-.mascot-wrap.expression-happy .mouth:before{top:-1px;height:13px;border-bottom-width:3px}
+.mascot-wrap.expression-happy .smile{top:42px;width:23px;height:14px;border-bottom-width:3px;border-radius:0 0 18px 18px}
 .mascot-wrap.expression-happy .cheek{opacity:1;transform:scale(1.25)}
 .mascot-wrap.expression-happy .spark-one,.mascot-wrap.expression-happy .spark-two{animation:spark-pop .7s ease}
-.mascot-wrap.expression-sad .mouth:before{top:8px;height:9px;border-bottom:0;border-top:3px solid #e8fff5;border-radius:18px 18px 0 0}
+.mascot-wrap.expression-sad .smile{top:49px;height:8px;border-bottom:0;border-top:3px solid #e8fff5;border-radius:18px 18px 0 0}
 .mascot-wrap.expression-sad .eye{height:11px;top:25px}
 .mascot-wrap.expression-sad .mascot{animation:sad-droop .55s ease}
-.mascot-wrap.expression-angry .mouth:before{top:5px;height:0;border-bottom:0;border-top:3px solid #fff;border-radius:0;transform:rotate(-5deg)}
+.mascot-wrap.expression-angry .smile{top:49px;width:19px;height:2px;border:0;border-top:3px solid #fff;border-radius:0;transform:rotate(-5deg)}
 .mascot-wrap.expression-angry .eye{height:11px;top:24px}
 .mascot-wrap.expression-angry .eye:first-child{transform:rotate(18deg)}
 .mascot-wrap.expression-angry .eye:nth-child(2){transform:rotate(-18deg)}
 .mascot-wrap.expression-angry .mascot{animation:angry-shake .38s ease 2}
 .mascot-wrap.expression-sleepy .eye{height:3px;top:28px;border-radius:5px;animation:none}
-.mascot-wrap.expression-sleepy .mouth:before{left:7px;width:12px;height:5px;border-bottom:2px solid #e8fff5}
+.mascot-wrap.expression-sleepy .smile{left:46px;top:47px;width:11px;height:6px;border-bottom:2px solid #e8fff5;border-radius:0 0 12px 12px}
 .mascot-wrap.expression-sleepy .mascot{animation:sleepy-sway 4s ease-in-out infinite}
 .mascot-wrap.expression-sleepy .antenna-dot{animation:sleepy-pulse 2s ease-in-out infinite}
 @keyframes novi-float{0%,100%{transform:translateY(0) rotateX(0) rotateZ(0) translateZ(18px)}50%{transform:translateY(-7px) rotateX(3deg) rotateZ(-1deg) translateZ(18px)}}
@@ -155,3 +155,30 @@
 @keyframes work-type-left{from{transform:rotate(20deg)}to{transform:rotate(43deg)}}
 @keyframes work-type-right{from{transform:rotate(-20deg)}to{transform:rotate(-43deg)}}
 @keyframes laptop-typing{from{width:38%}to{width:88%}}
+
+
+/* Novi v0.7: clearly visible expressions and forward somersault */
+.brow{position:absolute;z-index:2;top:16px;width:17px;height:4px;border-radius:5px;background:#eafff5;opacity:0;transition:all .18s ease}
+.brow.left{left:19px}.brow.right{right:19px}
+.mascot-wrap.expression-angry .brow{opacity:1;top:17px}
+.mascot-wrap.expression-angry .brow.left{transform:rotate(20deg)}
+.mascot-wrap.expression-angry .brow.right{transform:rotate(-20deg)}
+.mascot-wrap.expression-focused .brow{opacity:.9;top:17px;height:3px}
+.mascot-wrap.expression-focused .eye{height:11px;top:24px}
+.mascot-wrap.expression-excited .eye,.mascot-wrap.expression-playful .eye{height:18px;top:20px}
+.mascot-wrap.expression-excited .smile,.mascot-wrap.expression-playful .smile{top:41px;width:25px;height:16px;border-bottom-width:4px}
+.mascot-wrap.expression-surprised .smile{top:45px;left:47px;width:10px;height:12px;border:2px solid #e8fff5;border-radius:50%}
+.mascot-wrap.expression-sleepy .sleep-zzz{opacity:1;animation:zzz-float 2.2s ease-in-out infinite}
+.mascot-wrap.expression-sleepy .mascot{animation:sleepy-sway 4s ease-in-out infinite}
+.mascot-wrap.action-sleep .sleep-zzz{opacity:1}
+.mascot-wrap.action-play .mascot{transform-style:preserve-3d;backface-visibility:visible;animation:novi-forward-roll 5.5s cubic-bezier(.45,.05,.55,.95) both}
+@keyframes novi-forward-roll{
+  0%{transform:translateY(0) rotateX(0deg) scale(1)}
+  15%{transform:translateY(-15px) rotateX(55deg) scale(1.03)}
+  30%{transform:translateY(-25px) rotateX(130deg) scale(1.06)}
+  50%{transform:translateY(-28px) rotateX(210deg) scale(1.04)}
+  70%{transform:translateY(-17px) rotateX(290deg) scale(1.02)}
+  88%{transform:translateY(-5px) rotateX(350deg) scale(1)}
+  100%{transform:translateY(0) rotateX(360deg) scale(1)}
+}
+@media(prefers-reduced-motion:reduce){.mascot-wrap.action-play .mascot{animation:none!important}}
