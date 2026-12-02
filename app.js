@@ -5,7 +5,10 @@ function go(name){
  screens.forEach(s=>s.classList.toggle("active",s.id===name));
  navItems.forEach(n=>n.classList.toggle("active",n.dataset.go===name));
  if(typeof syncMascotPage==="function")syncMascotPage(name);
- window.scrollTo(0,0);
+ window.scrollTo({top:0,left:0,behavior:"instant"});
+ document.documentElement.scrollTop=0;
+ document.body.scrollTop=0;
+ requestAnimationFrame(()=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;});
 }
 document.querySelectorAll("[data-go]").forEach(el=>el.addEventListener("click",()=>go(el.dataset.go)));
 $("settingsBtn").addEventListener("click",()=>go("settings"));
@@ -17,10 +20,10 @@ let mascotTaps=0, mascotTapReset=null, mascotIdleTimer=null, actionTimer=null, a
 let currentMood="happy";
 let workProfessionIndex=-1;
 const workProfessions=[
- {key:"doctor",name:"Doctor",accessory:"🩺"},
- {key:"engineer",name:"Engineer",accessory:"👷 📏"},
- {key:"chef",name:"Chef",accessory:"👨‍🍳"},
- {key:"artist",name:"Artist",accessory:"🎨"}
+ {key:"doctor",name:"Doctor"},
+ {key:"engineer",name:"Engineer"},
+ {key:"chef",name:"Chef"},
+ {key:"artist",name:"Artist"}
 ];
 const mascotHomeParent=mascotWrap.parentElement;
 function syncMascotPage(name){
@@ -184,22 +187,31 @@ function runMascotAction(action){
     workProfessionIndex=(workProfessionIndex+1)%workProfessions.length;
     const profession=workProfessions[workProfessionIndex];
     mascotWrap.dataset.profession=profession.key;
-    const accessory=mascotWrap.querySelector(".work-accessory");
-    accessory.textContent=profession.accessory;
     messages.work=`Novi the ${profession.name} is ready for work!`;
   }
   const mood={dance:"excited",work:"focused",hop:"happy",play:"focused",sleep:"sleepy"}[action]||"happy";
   setMascotMood(mood,messages[action],false);
   playNoviSound(action);
   mascotWrap.classList.remove("action-dance","action-hop","action-play","action-sleep","action-work");
+  mascotWrap.style.cssText="";
   void mascotWrap.offsetWidth;mascotWrap.classList.add("action-"+action);
+  if(action==="hop"){
+    mascotWrap.style.position="fixed";
+    mascotWrap.style.left="50%";
+    mascotWrap.style.bottom="0";
+    mascotWrap.style.top="auto";
+    mascotWrap.style.margin="0";
+    mascotWrap.style.zIndex="1000";
+  }
   clearTimeout(actionTimer);
   actionTimer=setTimeout(()=>{
-    mascotWrap.classList.remove("action-"+action);actionTimer=null;
+    mascotWrap.classList.remove("action-"+action);
+    if(action==="hop") mascotWrap.style.cssText="";
+    actionTimer=null;
     if(action==="sleep") setMascotMood("happy","I'm awake! What shall we do next?",true);
     else if(currentMood!=="sleepy") setMascotMood("happy","I'm ready for our next adventure!");
     resetMascotIdle();
-  },action==="dance"?10000:6500);
+  },action==="dance"?10000:(action==="hop"?2500:6500));
   resetMascotIdle();
 }
 mascot.addEventListener("keydown",event=>{

@@ -133,31 +133,7 @@
 }
 
 
-/* v0.6.2 action polish: longer actions, closed-eye sleep, full spin and work laptop */
-.mascot-wrap.action-dance .mascot{animation:novi-dance-long 5.5s ease-in-out both}
-.mascot-wrap.action-hop .mascot{animation:novi-hop-long 5.5s ease-in-out both}
-.mascot-wrap.action-play .mascot{transform-style:preserve-3d;animation:novi-spin-360 5.5s cubic-bezier(.45,.05,.55,.95) both}
-.mascot-wrap.action-sleep .eye{height:2px!important;top:29px!important;border-radius:5px!important;box-shadow:none!important;background:#e6fff5!important}
-.mascot-wrap.action-sleep .smile{height:5px;top:48px}
-.mascot-wrap.action-work .mascot{animation:novi-work-focus 5.5s ease-in-out both}
-.work-laptop{position:absolute;z-index:5;left:50%;bottom:5px;width:70px;height:48px;transform:translateX(-50%) translateY(8px) scale(.75);opacity:0;pointer-events:none}
-.laptop-screen{position:absolute;left:12px;top:0;width:46px;height:34px;border:3px solid #6e9e8c;border-bottom-width:4px;border-radius:5px 5px 2px 2px;background:#eaf7f0;display:flex;flex-direction:column;gap:4px;padding:6px 5px}
-.laptop-screen i{display:block;height:2px;border-radius:2px;background:#91cbb2;animation:laptop-typing .42s steps(2,end) infinite alternate}
-.laptop-screen i:nth-child(2){width:75%;animation-delay:.12s}.laptop-screen i:nth-child(3){width:55%;animation-delay:.24s}
-.laptop-base{position:absolute;left:5px;bottom:7px;width:60px;height:5px;border-radius:2px 2px 9px 9px;background:#739987}
-.mascot-wrap.action-work .work-laptop{opacity:1;transform:translateX(-50%) translateY(0) scale(1);transition:opacity .25s ease,transform .25s ease}
-.mascot-wrap.action-work .arm.left{animation:work-type-left .22s ease-in-out infinite alternate;transform-origin:top center}
-.mascot-wrap.action-work .arm.right{animation:work-type-right .2s ease-in-out infinite alternate;transform-origin:top center}
-@keyframes novi-dance-long{0%,100%{transform:translateY(0) rotate(0) translateZ(18px)}12%,36%,60%,84%{transform:translateY(-8px) rotate(-12deg) translateZ(22px)}24%,48%,72%{transform:translateY(0) rotate(12deg) translateZ(18px)}}
-@keyframes novi-hop-long{0%,100%{transform:translateY(0) scale(1) translateZ(18px)}8%,24%,40%,56%,72%,88%{transform:translateY(-24px) scale(1.04) translateZ(24px)}16%,32%,48%,64%,80%,96%{transform:translateY(0) scale(1) translateZ(18px)}}
-@keyframes novi-spin-360{0%{transform:rotateZ(0deg) scale(1)}15%{transform:rotateZ(55deg) scale(1.04)}30%{transform:rotateZ(120deg) scale(1)}45%{transform:rotateZ(180deg) scale(1.04)}60%{transform:rotateZ(240deg) scale(1)}75%{transform:rotateZ(300deg) scale(1.04)}100%{transform:rotateZ(360deg) scale(1)}}
-@keyframes novi-work-focus{0%,100%{transform:translateY(0) rotate(0) translateZ(18px)}15%,85%{transform:translateY(2px) rotate(-2deg) translateZ(18px)}50%{transform:translateY(3px) rotate(1deg) translateZ(18px)}}
-@keyframes work-type-left{from{transform:rotate(20deg)}to{transform:rotate(43deg)}}
-@keyframes work-type-right{from{transform:rotate(-20deg)}to{transform:rotate(-43deg)}}
-@keyframes laptop-typing{from{width:38%}to{width:88%}}
-
-
-/* Novi v0.7: clearly visible expressions and forward somersault */
+/* v0.6.2 action polish: longer actions, closed-eye sleep, full spin and work laptop ** Novi v0.7: clearly visible expressions and forward somersault */
 .brow{position:absolute;z-index:2;top:16px;width:17px;height:4px;border-radius:5px;background:#eafff5;opacity:0;transition:all .18s ease}
 .brow.left{left:19px}.brow.right{right:19px}
 .mascot-wrap.expression-angry .brow{opacity:1;top:17px}
@@ -258,13 +234,7 @@
 .novi-actions{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:5px;width:100%;overflow:visible}
 .novi-actions button{flex:1 1 0;min-width:0;padding:9px 4px;font-size:clamp(10px,2.8vw,13px);white-space:nowrap;letter-spacing:-.2px}
 @media(max-width:380px){.novi-actions{gap:3px}.novi-actions button{padding:8px 2px;font-size:10px}}
-/* Bring the laptop forward and make it clearly visible during Work. */
-.mascot-wrap.action-work .work-laptop{z-index:40!important;opacity:1!important;left:50%;bottom:-2px;transform:translateX(-50%) translateY(0) scale(1.2)!important;filter:drop-shadow(0 3px 4px rgba(30,70,55,.22))}
-.mascot-wrap.action-work .mascot{z-index:2}
-.mascot-wrap.action-work .work-laptop .laptop-screen{background:#f7fffb;border-color:#477b67}
-.mascot-wrap.action-work .work-laptop .laptop-base{background:#477b67}
-
-/* v0.7.8: clean Tasks & Notes layout; cards stack naturally at full width. */
+/* Bring the laptop forward and make it clearly visible during Work. ** v0.7.8: clean Tasks & Notes layout; cards stack naturally at full width. */
 #settings .page-heading{display:flex;align-items:center;gap:14px;margin:4px 0 22px}
 #settings .page-heading>div{min-width:0;flex:1}
 #settings>.panel{display:block;width:100%;max-width:100%;margin:0 0 16px;box-sizing:border-box}
@@ -279,40 +249,32 @@
 /* Sleep means closed eyelids, not tiny open eyes. */
 .mascot-wrap.expression-sleepy .eye{height:0!important;width:13px!important;top:34px!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;border-top:3px solid #e6fff5!important}
 .mascot-wrap.expression-sleepy .brow{opacity:0!important}
-/* Laptop sits across Novi's lower face; both eyes remain unobstructed. */
-.mascot-wrap.action-work .work-laptop{z-index:40!important;opacity:1!important;left:50%;bottom:16px!important;width:92px;height:58px;transform:translateX(-50%) scale(1.05)!important;filter:drop-shadow(0 3px 4px rgba(30,70,55,.22))}
-.mascot-wrap.action-work .laptop-screen{left:17px;top:0;width:58px;height:42px}
-.mascot-wrap.action-work .laptop-base{left:8px;bottom:7px;width:76px}
-
-/* v0.7.9: compact task page and a clearly foregrounded laptop. */
-#settings .page-heading{margin-bottom:10px!important}
-#settings>.panel{margin-top:0!important;margin-bottom:12px!important;padding:16px!important}
-#settings>.panel h2{margin-top:0!important;margin-bottom:10px!important}
-#settings>.panel p{margin-top:6px!important;margin-bottom:10px!important}
-#settings .inline-form{margin-top:6px!important}
-#settings .saved-list:empty,#settings .note-list:empty{display:none!important}
-.mascot-wrap.action-work{isolation:isolate}
-.mascot-wrap.action-work .mascot{z-index:1!important}
-.mascot-wrap.action-work .work-laptop{
-  display:block!important;visibility:visible!important;opacity:1!important;
-  position:absolute!important;z-index:100!important;left:50%!important;top:101px!important;bottom:auto!important;
-  width:100px!important;height:62px!important;transform:translateX(-50%)!important;
-  pointer-events:none!important;filter:drop-shadow(0 3px 5px rgba(30,70,55,.25));
-}
-.mascot-wrap.action-work .work-laptop .laptop-screen{left:21px!important;top:0!important;width:58px!important;height:43px!important;box-sizing:border-box}
-.mascot-wrap.action-work .work-laptop .laptop-base{left:8px!important;bottom:9px!important;width:84px!important;height:6px!important}
-
-/* v0.8.0: profession outfits, dance accessories and a full-screen hop. */
+/* Laptop sits across Novi's lower face; both eyes remain unobstructed. ** v0.7.9: compact task page and a clearly foregrounded laptop. ** v0.8.0: profession outfits, dance accessories and a full-screen hop. */
+/* Work props are drawn accessories, not emoji or a laptop. */
 .work-accessory,.dance-headphones,.dance-party-cap{display:none;position:absolute;pointer-events:none;z-index:60}
-.mascot-wrap.action-work .work-accessory{display:block;left:50%;top:9px;transform:translateX(-50%);font-size:27px;line-height:1;white-space:nowrap;filter:drop-shadow(0 2px 2px rgba(0,0,0,.12))}
-.mascot-wrap.action-work[data-profession="doctor"] .work-accessory{top:68px;left:50%;font-size:31px}
-.mascot-wrap.action-work[data-profession="engineer"] .work-accessory{top:1px;font-size:25px}
-.mascot-wrap.action-work[data-profession="chef"] .work-accessory{top:0;font-size:28px}
-.mascot-wrap.action-work[data-profession="artist"] .work-accessory{top:0;font-size:28px}
+.mascot-wrap.action-work .work-accessory{display:block;position:absolute;inset:0;z-index:65}
+.work-accessory span{position:absolute;display:block;box-sizing:border-box}
+.mascot-wrap.action-work[data-profession="doctor"] .prop-neck{left:calc(50% - 15px);top:117px;width:30px;height:34px;border:4px solid #d94d58;border-top:0;border-radius:0 0 16px 16px}
+.mascot-wrap.action-work[data-profession="doctor"] .prop-tool{left:calc(50% - 5px);top:135px;width:10px;height:20px;border:3px solid #d94d58;border-radius:8px;background:#e8f6f4}
+.mascot-wrap.action-work[data-profession="doctor"] .prop-head{left:calc(50% - 5px);top:130px;width:10px;height:10px;border:3px solid #d94d58;border-radius:50%;background:#e8f6f4}
+.mascot-wrap.action-work[data-profession="engineer"] .prop-head{left:calc(50% - 37px);top:26px;width:74px;height:17px;background:#f0b64d;border:3px solid #a97725;border-radius:30px 30px 5px 5px;box-shadow:0 5px 0 -2px #d99b32}
+.mascot-wrap.action-work[data-profession="engineer"] .prop-hand{right:12px;top:124px;width:9px;height:55px;background:#e3b45b;border:2px solid #9c7137;border-radius:3px;transform:rotate(-18deg)}
+.mascot-wrap.action-work[data-profession="engineer"] .prop-tool{right:8px;top:116px;width:17px;height:6px;background:#e3b45b;border:2px solid #9c7137;border-radius:2px;transform:rotate(-18deg)}
+.mascot-wrap.action-work[data-profession="chef"] .prop-head{left:calc(50% - 25px);top:1px;width:50px;height:31px;background:#fff;border:2px solid #c9d7d0;border-radius:18px 18px 5px 5px;box-shadow:0 7px 0 -3px #fff}
+.mascot-wrap.action-work[data-profession="chef"] .prop-neck{left:calc(50% - 31px);top:31px;width:62px;height:8px;background:#fff;border-radius:5px}
+.mascot-wrap.action-work[data-profession="artist"] .prop-head{left:calc(50% - 29px);top:17px;width:58px;height:17px;background:#a16ab4;border:2px solid #704987;border-radius:50% 50% 5px 5px;transform:rotate(-8deg)}
+.mascot-wrap.action-work[data-profession="artist"] .prop-tool{right:7px;top:119px;width:8px;height:51px;background:#d28b52;border:2px solid #8e5d3b;border-radius:5px;transform:rotate(24deg)}
 .mascot-wrap.action-dance .dance-headphones{display:block;left:50%;top:27px;width:112px;height:69px;transform:translateX(-50%);border:6px solid #485a78;border-bottom:0;border-radius:62px 62px 0 0;z-index:30}
 .mascot-wrap.action-dance .dance-headphones span,.mascot-wrap.action-dance .dance-headphones i{position:absolute;top:34px;width:15px;height:27px;border-radius:6px;background:#f2a85e;border:3px solid #485a78}
 .mascot-wrap.action-dance .dance-headphones span{left:-8px}.mascot-wrap.action-dance .dance-headphones i{right:-8px}
-.mascot-wrap.action-dance .dance-party-cap{display:block;left:50%;top:-7px;transform:translateX(-50%) rotate(-12deg);font-size:31px;z-index:70}
+.mascot-wrap.action-dance .dance-party-cap{display:block;left:50%;top:-5px;width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-bottom:43px solid #e8a64c;transform:translateX(-50%) rotate(-12deg);z-index:70}
+.mascot-wrap.action-dance .dance-party-cap span{position:absolute;left:-17px;top:39px;width:34px;height:7px;background:#f2d27a;border-radius:50%}
 .mascot-wrap.action-hop{position:fixed!important;left:50%!important;top:calc(100dvh - 205px)!important;transform:translateX(-50%)!important;z-index:20!important;animation:novi-screen-hop 6.5s cubic-bezier(.35,.05,.25,1) both!important}
 @keyframes novi-screen-hop{0%{top:calc(100dvh - 205px)}12%{top:calc(100dvh - 205px)}45%{top:70px}65%{top:70px}100%{top:70px}}
 @media(prefers-reduced-motion:reduce){.mascot-wrap.action-hop{animation:none!important;top:70px!important}}
+
+/* Tasks & Notes must always begin directly below the app header. */
+#settings{padding-top:20px!important;margin-top:0!important;min-height:0!important;position:relative!important;align-self:flex-start!important}
+#settings .page-heading{margin-top:0!important}
+.mascot-wrap.action-hop{position:fixed!important;left:50%!important;bottom:0!important;top:auto!important;margin:0!important;z-index:1000!important;animation:novi-full-screen-hop 2.2s cubic-bezier(.35,.05,.55,.95) both}
+@keyframes novi-full-screen-hop{0%,100%{transform:translate(-50%,0)}45%,55%{transform:translate(-50%,-78vh)}}
