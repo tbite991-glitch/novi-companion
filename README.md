@@ -64,3 +64,19 @@ Voice chat: replies use the device's built-in English speech voice with a higher
 - Keeps a quieter, approximately 6.4-second plucked guitar-like dance melody.
 - No external audio files, paid APIs or network audio requests.
 - Sound quality still needs listening tests on the target Android phone; Web Audio output varies by browser and speaker.
+
+
+## v0.7.4 changes
+- Angry expression changes Novi's body, ears, arms and feet to red.
+- Novi can be dragged around the full app viewport while Home is open. It cannot float over other Android apps from a PWA.
+- Dance runs for 10 seconds with its guitar-like riff; tapping Novi stops it early.
+- Replaced Play spin with a dumbbell-lifting workout animation.
+- Replaced My Day / uppercase text tools with Quick Tasks: calculator, currency, length, weight, height, time, Indian mileage/fuel-cost calculator, and English-Hindi / Hindi-English translation.
+- Currency rates use the free Frankfurter reference-rate API; translation uses MyMemory. Both require internet and may be unavailable or rate-limited. Rates are indicative; translation is machine-generated.
+- No paid APIs or keys are included.
+- Static checks do not prove real-device visuals, sound quality, or external API availability.
+
+
+## v0.7.5 currency rate fix
+- Switched currency conversion to a free INR-based exchange-rate endpoint that returns a broad currency table. Cross-currency results are calculated from the INR base rates.
+- Rates remain indicative and require an internet connection.

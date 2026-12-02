@@ -84,8 +84,8 @@ function playNoviSound(kind){
     };
 
     if(kind==="dance"){
-      // Warm, gentle guitar-like arpeggio; about 6.4 seconds.
-      const notes=[196,247,294,247,220,262,330,262,196,247,294,370,330,294,247,196];
+      // Warm, gentle guitar-like arpeggio; 25 notes span 10 seconds.
+      const notes=[196,247,294,247,220,262,330,262,196,247,294,370,330,294,247,196,220,262,330,294,247,220,196,247,294];
       notes.forEach((freq,i)=>{
         const t=now+i*.4;
         pluck(t,freq,.38,.038);
@@ -119,9 +119,10 @@ function resetMascotIdle(){
   },30000);
 }
 function runMascotAction(action){
-  const messages={dance:"Let's dance!",work:"Time to focus and get things done.",hop:"Boing!",play:"Wheee! Let's play!",sleep:"Novi is taking a tiny nap."};
-  const mood={dance:"excited",work:"focused",hop:"happy",play:"playful",sleep:"sleepy"}[action]||"happy";
-  setMascotMood(mood,messages[action],true);
+  const messages={dance:"Let's dance! Tap Novi to stop.",work:"Time to focus and get things done.",hop:"Boing!",play:"Workout time! Novi is lifting dumbbells.",sleep:"Novi is taking a tiny nap."};
+  const mood={dance:"excited",work:"focused",hop:"happy",play:"focused",sleep:"sleepy"}[action]||"happy";
+  setMascotMood(mood,messages[action],false);
+  playNoviSound(action);
   mascotWrap.classList.remove("action-dance","action-hop","action-play","action-sleep","action-work");
   void mascotWrap.offsetWidth;mascotWrap.classList.add("action-"+action);
   clearTimeout(actionTimer);
@@ -130,7 +131,7 @@ function runMascotAction(action){
     if(action==="sleep") setMascotMood("happy","I'm awake! What shall we do next?",true);
     else if(currentMood!=="sleepy") setMascotMood("happy","I'm ready for our next adventure!");
     resetMascotIdle();
-  },6500);
+  },action==="dance"?10000:6500);
   resetMascotIdle();
 }
 mascot.addEventListener("keydown",event=>{
@@ -138,6 +139,7 @@ mascot.addEventListener("keydown",event=>{
 });
 mascot.addEventListener("click",()=>{
   if(mascotWrap.dataset.dragged==="true"){mascotWrap.dataset.dragged="false";return;}
+  if(mascotWrap.classList.contains("action-dance")){clearTimeout(actionTimer);actionTimer=null;mascotWrap.classList.remove("action-dance");setMascotMood("happy","Dance stopped! What's next?",true);resetMascotIdle();return;}
   clearTimeout(mascotTapReset);mascotTaps++;
   if(currentMood==="sleepy"){
     mascotTaps=1;setMascotMood("happy","Good morning! I'm awake again.",true);
@@ -151,28 +153,15 @@ mascot.addEventListener("click",()=>{
 });
 document.querySelectorAll("[data-novi-action]").forEach(button=>button.addEventListener("click",()=>runMascotAction(button.dataset.noviAction)));
 
-// Drag Novi within the visible home hero area (the PWA cannot float over other Android apps).
-let dragState=null,dragX=0,dragY=0;
-function clampMascotPosition(x,y){
-  const hero=mascotWrap.closest(".hero"),r=hero.getBoundingClientRect();
-  const maxX=Math.max(0,(r.width-mascotWrap.offsetWidth)/2-4),maxY=Math.max(0,r.height-mascotWrap.offsetHeight-8);
-  return{x:Math.max(-maxX,Math.min(maxX,x)),y:Math.max(-18,Math.min(maxY,y))};
-}
-function applyMascotPosition(x,y){const p=clampMascotPosition(x,y);dragX=p.x;dragY=p.y;mascotWrap.style.left=dragX+"px";mascotWrap.style.top=dragY+"px";}
-mascotWrap.addEventListener("pointerdown",event=>{
-  if(event.target.closest("[data-novi-action]"))return;if(event.pointerType==="mouse"&&event.button!==0)return;
-  dragState={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,baseX:dragX,baseY:dragY,moved:false};
-  try{mascotWrap.setPointerCapture(event.pointerId);}catch(error){}event.preventDefault();
-});
-mascotWrap.addEventListener("pointermove",event=>{
-  if(!dragState||dragState.pointerId!==event.pointerId)return;
-  const dx=event.clientX-dragState.startX,dy=event.clientY-dragState.startY;
-  if(Math.abs(dx)+Math.abs(dy)>4){dragState.moved=true;mascotWrap.classList.add("is-dragging");mascotWrap.dataset.dragged="true";}
-  if(dragState.moved)applyMascotPosition(dragState.baseX+dx,dragState.baseY+dy);
-});
+// Drag Novi around the full app viewport while the Home screen is active.
+let dragState=null,dragX=null,dragY=null;
+function clampMascotPosition(x,y){const minY=64,bottomLimit=window.innerHeight-78;return{x:Math.max(4,Math.min(window.innerWidth-mascotWrap.offsetWidth-4,x)),y:Math.max(minY,Math.min(bottomLimit-mascotWrap.offsetHeight,y))};}
+function applyMascotPosition(x,y){const q=clampMascotPosition(x,y);dragX=q.x;dragY=q.y;mascotWrap.classList.add("viewport-roaming");mascotWrap.style.position="fixed";mascotWrap.style.left=dragX+"px";mascotWrap.style.top=dragY+"px";mascotWrap.style.margin="0";mascotWrap.style.zIndex="6";}
+mascotWrap.addEventListener("pointerdown",event=>{if(event.target.closest("[data-novi-action]"))return;if(event.pointerType==="mouse"&&event.button!==0)return;const r=mascotWrap.getBoundingClientRect();if(dragX===null){dragX=r.left;dragY=r.top;}dragState={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,baseX:dragX,baseY:dragY,moved:false};try{mascotWrap.setPointerCapture(event.pointerId);}catch(error){}event.preventDefault();});
+mascotWrap.addEventListener("pointermove",event=>{if(!dragState||dragState.pointerId!==event.pointerId)return;const dx=event.clientX-dragState.startX,dy=event.clientY-dragState.startY;if(Math.abs(dx)+Math.abs(dy)>4){dragState.moved=true;mascotWrap.classList.add("is-dragging");mascotWrap.dataset.dragged="true";}if(dragState.moved)applyMascotPosition(dragState.baseX+dx,dragState.baseY+dy);});
 function finishMascotDrag(event){if(!dragState||dragState.pointerId!==event.pointerId)return;const moved=dragState.moved;dragState=null;mascotWrap.classList.remove("is-dragging");if(moved)setTimeout(()=>mascotWrap.dataset.dragged="false",120);}
-mascotWrap.addEventListener("pointerup",finishMascotDrag);mascotWrap.addEventListener("pointercancel",finishMascotDrag);
-mascot.addEventListener("keydown",event=>{const step=event.shiftKey?28:12;let x=dragX,y=dragY;if(event.key==="ArrowLeft")x-=step;else if(event.key==="ArrowRight")x+=step;else if(event.key==="ArrowUp")y-=step;else if(event.key==="ArrowDown")y+=step;else return;event.preventDefault();applyMascotPosition(x,y);});
+mascotWrap.addEventListener("pointerup",finishMascotDrag);mascotWrap.addEventListener("pointercancel",finishMascotDrag);window.addEventListener("resize",()=>{if(dragX!==null)applyMascotPosition(dragX,dragY);});
+mascot.addEventListener("keydown",event=>{const step=event.shiftKey?28:12;let x=dragX??mascotWrap.getBoundingClientRect().left,y=dragY??mascotWrap.getBoundingClientRect().top;if(event.key==="ArrowLeft")x-=step;else if(event.key==="ArrowRight")x+=step;else if(event.key==="ArrowUp")y-=step;else if(event.key==="ArrowDown")y+=step;else return;event.preventDefault();applyMascotPosition(x,y);});
 resetMascotIdle();
 
 const DB_NAME="novi-local-v1";
@@ -327,9 +316,20 @@ document.querySelectorAll("[data-calc]").forEach(key=>{
 });
 $("calcInput").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();calculate();}if(event.key==="Escape"){$("calcInput").value="";$("calcResult").textContent="";}});
 
-$("upperBtn").addEventListener("click",()=>$("textToolInput").value=$("textToolInput").value.toUpperCase());
-$("lowerBtn").addEventListener("click",()=>$("textToolInput").value=$("textToolInput").value.toLowerCase());
-$("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("textToolInput").value);$("copyStatus").textContent="Copied."}catch(e){$("copyStatus").textContent="Copy isn't available here; select the text to copy."}});
+// Quick Tasks: measurement converters, Indian mileage and English/Hindi translation.
+document.querySelectorAll("[data-measure-tab]").forEach(tab=>tab.addEventListener("click",()=>{document.querySelectorAll("[data-measure-tab]").forEach(t=>t.classList.toggle("active",t===tab));document.querySelectorAll(".measure-pane").forEach(p=>p.hidden=p.id!==tab.dataset.measureTab+"Measure");}));
+const unitFactors={length:{km:1000,m:1,cm:.01,mm:.001,mi:1609.344,ft:.3048,in:.0254},weight:{kg:1,g:.001,mg:.000001,lb:.45359237,oz:.028349523125},time:{sec:1,min:60,hr:3600,day:86400}};
+function fmt(n){return Number(n.toFixed(6)).toLocaleString("en-IN",{maximumFractionDigits:6});}
+function convertSimple(type){const v=Number($(type+"Value").value),from=$(type+"From").value,to=$(type+"To").value;if(Number.isFinite(v))$(type+"Result").textContent=fmt(v*unitFactors[type][from]/unitFactors[type][to])+" "+to;}
+["length","weight","time"].forEach(type=>{[type+"Value",type+"From",type+"To"].forEach(id=>$(id).addEventListener("input",()=>convertSimple(type)));convertSimple(type);});
+function convertHeight(){const v=Number($("heightValue").value),u=$("heightFrom").value;if(!Number.isFinite(v))return;const inches=u==="cm"?v/2.54:u==="ft"?v*12:v,feet=Math.floor(inches/12),rem=inches-feet*12;$("heightResult").textContent=`${fmt(inches)} inches · ${feet} ft ${fmt(rem)} in · ${fmt(inches*2.54)} cm`;}
+["heightValue","heightFrom"].forEach(id=>$(id).addEventListener("input",convertHeight));convertHeight();
+function calcMileage(){const d=Number($("mileageDistance").value),f=Number($("mileageFuel").value),speed=Number($("mileageSpeed").value),price=Number($("mileagePrice").value);if(!(d>0&&f>0&&price>=0)){$("mileageResult").textContent="Enter distance, fuel and fuel price.";return;}const cost=f*price,time=speed>0?` · Travel time: ${fmt(d/speed)} hours`:"";$("mileageResult").textContent=`Mileage: ${fmt(d/f)} km/L · Fuel cost: ₹${fmt(cost)} · Cost per km: ₹${fmt(cost/d)}${time}`;}
+["mileageDistance","mileageFuel","mileageSpeed","mileagePrice"].forEach(id=>$(id).addEventListener("input",calcMileage));
+async function convertCurrency(){const amount=Number($("currencyAmount").value),from=$("currencyFrom").value,to=$("currencyTo").value;if(!Number.isFinite(amount)||amount<0){$("currencyStatus").textContent="Enter a valid amount.";return;}if(from===to){$("currencyResult").textContent=fmt(amount)+" "+to;$("currencyStatus").textContent="Same currency.";return;}$("currencyStatus").textContent="Fetching latest available reference rate…";try{const response=await fetch(`https://open.er-api.com/v6/latest/INR`);if(!response.ok)throw new Error("Rate service unavailable");const data=await response.json();if(data.result!=="success"||!data.rates[from]||!data.rates[to])throw new Error("Currency not supported by rate provider");const converted=amount*data.rates[to]/data.rates[from];$("currencyResult").textContent=`${fmt(amount)} ${from} = ${fmt(converted)} ${to}`;$("currencyStatus").textContent=`Reference rates last updated: ${data.time_last_update_utc||"date unavailable"}. Indicative rates, not bank/card transaction quotes.`;}catch(e){$("currencyStatus").textContent="Live rate unavailable. Check your connection and try again.";}}
+$("currencyConvertBtn").addEventListener("click",convertCurrency);["currencyAmount","currencyFrom","currencyTo"].forEach(id=>$(id).addEventListener("change",()=>{$("currencyResult").textContent="Tap Get exchange rate to refresh.";}));
+async function translateText(){const input=$("languageInput").value.trim(),pair=$("languageDirection").value;if(!input){$("translationStatus").textContent="Enter text to translate.";return;}$("translateBtn").disabled=true;$("translateBtn").textContent="Translating…";$("translationStatus").textContent="Contacting free translation service…";try{const url=`https://api.mymemory.translated.net/get?q=${encodeURIComponent(input)}&langpair=${encodeURIComponent(pair)}`;const response=await fetch(url);if(!response.ok)throw new Error("Translation unavailable");const data=await response.json();if(data.responseStatus!==200)throw new Error(data.responseDetails||"Translation failed");$("translationResult").textContent=data.responseData.translatedText;$("translationStatus").textContent="Machine translation. Review important wording before using it.";}catch(e){$("translationStatus").textContent="Translation unavailable. Check internet or try shorter text.";}finally{$("translateBtn").disabled=false;$("translateBtn").textContent="Translate";}}
+$("translateBtn").addEventListener("click",translateText);$("translateShortcut").addEventListener("click",()=>{go("quick");$("languageInput").focus();});
 $("exportBtn").addEventListener("click",async()=>{const data={tasks:await request(store("tasks").getAll()),notes:await request(store("notes").getAll()),exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="novi-data-backup.json";a.click();URL.revokeObjectURL(a.href)});
 $("clearDataBtn").addEventListener("click",async()=>{if(!confirm("Delete all Novi tasks and notes stored in this browser? This cannot be undone."))return;await request(store("tasks","readwrite").clear());await request(store("notes","readwrite").clear());renderTasks();renderNotes()});
 

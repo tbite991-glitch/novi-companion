@@ -200,3 +200,40 @@
 @keyframes pirouette-arm-left{0%,100%{transform:rotate(17deg)}50%{transform:rotate(58deg)}}
 @keyframes pirouette-arm-right{0%,100%{transform:rotate(-17deg)}50%{transform:rotate(-58deg)}}
 @keyframes novi-dance-arm{from{transform:rotate(20deg)}to{transform:rotate(55deg)}}
+
+/* Novi v0.7.4: angry red, viewport roaming, 10s dance and dumbbell workout */
+.mascot-wrap.expression-angry .mascot,
+.mascot-wrap.expression-angry .ear,
+.mascot-wrap.expression-angry .arm,
+.mascot-wrap.expression-angry .leg{background:linear-gradient(145deg,#ff8a83,#e64f55)!important;box-shadow:inset -8px -9px 0 rgba(125,20,25,.12),0 12px 24px rgba(220,65,70,.25)}
+.mascot-wrap.expression-angry .antenna{background:#e96a6c!important}
+.mascot-wrap.expression-angry .antenna-dot{background:#d93f49!important}
+.mascot-wrap.expression-angry .cheek{background:#b92e3b!important;opacity:1}
+.mascot-wrap.viewport-roaming{position:fixed!important;animation:none!important;touch-action:none;cursor:grab;z-index:6}
+.mascot-wrap.viewport-roaming.is-dragging{cursor:grabbing}
+.mascot-wrap.action-dance .mascot{animation:novi-dance-long 10s ease-in-out both!important}
+.mascot-wrap.action-dance .arm.left{animation:novi-dance-arm 10s ease-in-out infinite alternate!important}
+.mascot-wrap.action-dance .arm.right{animation:novi-dance-arm 10s ease-in-out infinite alternate-reverse!important}
+.mascot-wrap.action-play .mascot{transform-origin:50% 100%;animation:novi-workout-lift 1.25s ease-in-out infinite!important}
+.mascot-wrap.action-play .arm.left{transform-origin:top center;animation:dumbbell-left 1.25s ease-in-out infinite!important}
+.mascot-wrap.action-play .arm.right{transform-origin:top center;animation:dumbbell-right 1.25s ease-in-out infinite!important}
+.workout-dumbbell{position:absolute;z-index:7;left:50%;top:91px;width:88px;height:24px;transform:translateX(-50%);opacity:0;pointer-events:none}
+.workout-dumbbell .bar{position:absolute;left:15px;right:15px;top:10px;height:5px;border-radius:4px;background:#6b7280}
+.workout-dumbbell .weight{position:absolute;top:2px;width:15px;height:20px;border-radius:5px;background:linear-gradient(90deg,#8c98a7,#4e5968);box-shadow:0 2px 4px #25313a44}
+.workout-dumbbell .weight.left{left:7px}.workout-dumbbell .weight.right{right:7px}
+.mascot-wrap.action-play .workout-dumbbell{opacity:1;animation:dumbbell-bob 1.25s ease-in-out infinite}
+@keyframes novi-workout-lift{0%,100%{transform:translateY(2px) scaleY(1)}50%{transform:translateY(-2px) scaleY(1.015)}}
+@keyframes dumbbell-left{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-72deg)}}
+@keyframes dumbbell-right{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(72deg)}}
+@keyframes dumbbell-bob{0%,100%{transform:translateX(-50%) translateY(5px)}50%{transform:translateX(-50%) translateY(-27px)}}
+.converter-tabs{display:flex;gap:7px;overflow-x:auto;padding:12px 0 14px;scrollbar-width:thin}
+.converter-tab{flex:0 0 auto;border:1px solid var(--line);border-radius:999px;padding:8px 12px;background:#fff;color:var(--muted);font-size:11px;font-weight:700}
+.converter-tab.active{background:#e5f4ed;color:#367e65;border-color:#b9e1cf}
+.measure-pane label{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-size:12px;color:var(--muted);font-weight:600}
+.measure-pane input,.measure-pane select,.panel select{width:100%;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#fff;color:var(--ink);font:inherit}
+.converter-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.converter-fields label{margin:8px 0}
+.conversion-result{background:#edf7f2;border-radius:12px;padding:12px;color:#286d56;font-size:13px;font-weight:700;line-height:1.5;min-height:44px;overflow-wrap:anywhere}
+.measure-pane[hidden]{display:none!important}
+#translateShortcut{grid-column:span 2;min-height:94px}
+#translateBtn{margin-top:8px}
