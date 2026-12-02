@@ -19,43 +19,95 @@ function setMascotMood(mood,message,withSound=false){
   if(withSound) playNoviSound(mood);
 }
 
-// Locally synthesized non-verbal baby-like coos and a plucked-guitar riff.
+// Soft, rounded mascot tones and a gentle plucked melody (Web Audio; no external files).
 let noviAudioContext=null;
 function playNoviSound(kind){
   try{
     const AudioContext=window.AudioContext||window.webkitAudioContext;
     if(!AudioContext)return;
     noviAudioContext=noviAudioContext||new AudioContext();
-    const ctx=noviAudioContext;if(ctx.state==="suspended")ctx.resume();
+    const ctx=noviAudioContext;
+    if(ctx.state==="suspended")ctx.resume();
     const now=ctx.currentTime;
-    const coo=(start,base,duration=.34,vowel="ah",bend=1)=>{
-      const oscs=[ctx.createOscillator(),ctx.createOscillator(),ctx.createOscillator()];
-      const filter=ctx.createBiquadFilter(),gain=ctx.createGain();
-      oscs[0].type="sawtooth";oscs[1].type="sine";oscs[2].type="triangle";
-      oscs[0].frequency.setValueAtTime(base,start);oscs[0].frequency.exponentialRampToValueAtTime(base*bend,start+duration*.72);
-      oscs[1].frequency.value=base*2.01;oscs[2].frequency.value=base*3.02;
-      filter.type="bandpass";filter.frequency.value=vowel==="oo"?850:vowel==="ee"?2100:1250;filter.Q.value=1.1;
-      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.055,start+.035);gain.gain.setValueAtTime(.045,start+duration*.42);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-      const mix=ctx.createGain();mix.gain.value=.34;oscs.forEach(o=>o.connect(filter));filter.connect(mix);mix.connect(gain);gain.connect(ctx.destination);
-      oscs.forEach(o=>{o.start(start);o.stop(start+duration+.02);});
+
+    // A mellow bell-like note: sine fundamentals, a quiet triangle overtone,
+    // rounded attack and long fade. Deliberately avoids buzzy/sawtooth tones.
+    const note=(start,freq,duration=.42,volume=.035)=>{
+      const fundamental=ctx.createOscillator();
+      const overtone=ctx.createOscillator();
+      const tone=ctx.createGain();
+      const overtoneGain=ctx.createGain();
+      const envelope=ctx.createGain();
+      const lowpass=ctx.createBiquadFilter();
+      fundamental.type="sine";
+      overtone.type="sine";
+      fundamental.frequency.setValueAtTime(freq,start);
+      overtone.frequency.setValueAtTime(freq*2,start);
+      tone.gain.value=1;
+      overtoneGain.gain.value=.12;
+      lowpass.type="lowpass";
+      lowpass.frequency.value=2600;
+      envelope.gain.setValueAtTime(.0001,start);
+      envelope.gain.exponentialRampToValueAtTime(volume,start+.025);
+      envelope.gain.setTargetAtTime(.0001,start+duration*.28,duration*.34);
+      fundamental.connect(tone);
+      overtone.connect(overtoneGain);
+      overtoneGain.connect(tone);
+      tone.connect(lowpass);
+      lowpass.connect(envelope);
+      envelope.connect(ctx.destination);
+      fundamental.start(start);overtone.start(start);
+      fundamental.stop(start+duration+.12);overtone.stop(start+duration+.12);
     };
-    const pluck=(start,freq,duration=.34)=>{
-      const a=ctx.createOscillator(),b=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),mix=ctx.createGain();
-      a.type="triangle";b.type="sine";a.frequency.value=freq;b.frequency.value=freq*2.01;filter.type="lowpass";filter.frequency.setValueAtTime(2600,start);filter.frequency.exponentialRampToValueAtTime(700,start+duration);
-      gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.12,start+.008);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);mix.gain.value=.5;
-      a.connect(filter);b.connect(filter);filter.connect(mix);mix.connect(gain);gain.connect(ctx.destination);a.start(start);b.start(start);a.stop(start+duration+.02);b.stop(start+duration+.02);
+    const pluck=(start,freq,duration=.46,volume=.045)=>{
+      const fundamental=ctx.createOscillator();
+      const harmonic=ctx.createOscillator();
+      const body=ctx.createGain();
+      const harmonicGain=ctx.createGain();
+      const filter=ctx.createBiquadFilter();
+      const envelope=ctx.createGain();
+      fundamental.type="triangle";harmonic.type="sine";
+      fundamental.frequency.setValueAtTime(freq,start);
+      harmonic.frequency.setValueAtTime(freq*2.01,start);
+      harmonicGain.gain.value=.18;
+      filter.type="lowpass";
+      filter.frequency.setValueAtTime(1800,start);
+      filter.frequency.exponentialRampToValueAtTime(650,start+duration);
+      envelope.gain.setValueAtTime(.0001,start);
+      envelope.gain.exponentialRampToValueAtTime(volume,start+.012);
+      envelope.gain.exponentialRampToValueAtTime(.0001,start+duration);
+      fundamental.connect(body);harmonic.connect(harmonicGain);
+      harmonicGain.connect(body);body.connect(filter);
+      filter.connect(envelope);envelope.connect(ctx.destination);
+      fundamental.start(start);harmonic.start(start);
+      fundamental.stop(start+duration+.03);harmonic.stop(start+duration+.03);
     };
+
     if(kind==="dance"){
-      // Original 6.4-second guitar-like melody, bass notes and light off-beat strums.
+      // Warm, gentle guitar-like arpeggio; about 6.4 seconds.
       const notes=[196,247,294,247,220,262,330,262,196,247,294,370,330,294,247,196];
-      notes.forEach((n,i)=>{const t=now+i*.4;pluck(t,n,.34);if(i%4===0)pluck(t,n/2,.42);if(i%2===1)pluck(t+.12,n*1.5,.2);});
-    }else if(kind==="happy"||kind==="tap"){coo(now,520,.26,"ah",1.16);coo(now+.18,650,.28,"ee",.92);}
-    else if(kind==="sleepy"){coo(now,360,.48,"oo",.78);}
-    else if(kind==="angry"){coo(now,260,.22,"ah",.72);coo(now+.2,220,.24,"oo",.82);}
-    else if(kind==="focused"||kind==="work"){coo(now,430,.2,"oo",1.02);}
-    else if(kind==="play"||kind==="playful"||kind==="excited"){coo(now,600,.22,"ee",1.2);coo(now+.16,760,.28,"ah",.88);}
-    else if(kind==="hop"){coo(now,480,.22,"oo",1.35);coo(now+.2,690,.2,"ee",.9);}
-    else if(kind==="surprised"){coo(now,500,.16,"ah",1.5);coo(now+.14,780,.26,"ee",.82);}
+      notes.forEach((freq,i)=>{
+        const t=now+i*.4;
+        pluck(t,freq,.38,.038);
+        if(i%4===0)pluck(t,freq/2,.48,.022);
+        if(i%2===1)pluck(t+.16,freq*1.5,.22,.014);
+      });
+    }else if(kind==="sleepy"||kind==="sleep"){
+      note(now,523,.55,.022);note(now+.18,392,.72,.018);
+    }else if(kind==="angry"){
+      note(now,330,.18,.018);note(now+.13,294,.22,.016);
+    }else if(kind==="focused"||kind==="work"){
+      note(now,440,.32,.02);
+    }else if(kind==="hop"){
+      note(now,523,.2,.022);note(now+.12,659,.26,.02);
+    }else if(kind==="surprised"){
+      note(now,587,.2,.02);note(now+.12,784,.32,.018);
+    }else if(kind==="play"||kind==="playful"||kind==="excited"){
+      note(now,587,.28,.022);note(now+.14,740,.34,.02);note(now+.3,659,.3,.018);
+    }else{
+      // Happy/tap: a tiny two-note, soft chime.
+      note(now,523,.3,.022);note(now+.16,659,.34,.02);
+    }
   }catch(e){/* Audio is optional; animations remain available without Web Audio. */}
 }
 function resetMascotIdle(){

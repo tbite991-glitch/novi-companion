@@ -56,3 +56,11 @@ Note: This is still the PWA. A true Android home-screen App Widget is a separate
 
 
 Voice chat: replies use the device's built-in English speech voice with a higher pitch and slower rate for a playful, baby-like effect. Emoji are stripped from speech output only; visible chat text is unchanged. Actual voice quality depends on the Android/browser installed voices.
+
+
+## v0.7.3 sound refinement
+- Replaced the buzzy, vocal-like synthesized coos with softer two-note chimes.
+- Uses sine-wave tones, gentle attacks, lower volume and smoother fades.
+- Keeps a quieter, approximately 6.4-second plucked guitar-like dance melody.
+- No external audio files, paid APIs or network audio requests.
+- Sound quality still needs listening tests on the target Android phone; Web Audio output varies by browser and speaker.
