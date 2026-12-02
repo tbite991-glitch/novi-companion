@@ -1,19 +1,52 @@
 const $ = (id) => document.getElementById(id);
 const screens = [...document.querySelectorAll(".screen")];
 const navItems = [...document.querySelectorAll(".nav-item")];
-function go(name){screens.forEach(s=>s.classList.toggle("active",s.id===name));navItems.forEach(n=>n.classList.toggle("active",n.dataset.go===name));window.scrollTo(0,0)}
+function go(name){
+ screens.forEach(s=>s.classList.toggle("active",s.id===name));
+ navItems.forEach(n=>n.classList.toggle("active",n.dataset.go===name));
+ if(typeof syncMascotPage==="function")syncMascotPage(name);
+ window.scrollTo(0,0);
+}
 document.querySelectorAll("[data-go]").forEach(el=>el.addEventListener("click",()=>go(el.dataset.go)));
 $("settingsBtn").addEventListener("click",()=>go("settings"));
 
 // Novi mascot interactions: visible expressions, non-verbal sounds, actions and idle sleep.
 const mascot=$("noviMascot");
 const mascotWrap=document.querySelector(".mascot-wrap");
-let mascotTaps=0, mascotTapReset=null, mascotIdleTimer=null, actionTimer=null;
+let mascotTaps=0, mascotTapReset=null, mascotIdleTimer=null, actionTimer=null, angryTimer=null;
 let currentMood="happy";
+const mascotHomeParent=mascotWrap.parentElement;
+function syncMascotPage(name){
+ if(name==="chat"){
+   const heading=document.querySelector("#chat .page-heading");
+   heading.insertAdjacentElement("afterend",mascotWrap);
+   mascotWrap.classList.remove("viewport-roaming");
+   mascotWrap.style.cssText="";
+   dragX=null;dragY=null;
+ }else if(name==="home"){
+   mascotHomeParent.insertBefore(mascotWrap,mascotHomeParent.querySelector("#welcomeCard"));
+   mascotWrap.classList.remove("viewport-roaming");
+   mascotWrap.style.cssText="";
+   dragX=null;dragY=null;
+ }else{
+   mascotWrap.classList.remove("viewport-roaming");
+   mascotWrap.style.cssText="";
+   dragX=null;dragY=null;
+   mascotWrap.hidden=true;
+   return;
+ }
+ mascotWrap.hidden=false;
+}
 function setMascotMood(mood,message,withSound=false){
   mascotWrap.classList.remove("expression-happy","expression-sad","expression-angry","expression-sleepy","expression-excited","expression-focused","expression-playful","expression-surprised");
   mascotWrap.classList.add("expression-"+mood);
   currentMood=mood;
+  clearTimeout(angryTimer);
+  if(mood==="angry"){
+    angryTimer=setTimeout(()=>{
+      if(currentMood==="angry")setMascotMood("happy","I'm calm again. What's next?",false);
+    },5000);
+  }
   if(message) $("welcomeText").textContent=message;
   mascot.setAttribute("aria-label",`Novi looks ${mood}. Tap to interact.`);
   if(withSound) playNoviSound(mood);
@@ -148,7 +181,7 @@ mascot.addEventListener("click",()=>{
   }else if(mascotTaps===1){setMascotMood("happy","That feels nice!",true);}
   else if(mascotTaps===2){setMascotMood("happy","Hehe! Again?");}
   else{setMascotMood("playful","You're making me giggle!",true);}
-  mascotTapReset=setTimeout(()=>{mascotTaps=0;if(currentMood==="angry")setMascotMood("happy","All good again!");},2200);
+  mascotTapReset=setTimeout(()=>{mascotTaps=0;},5000);
   resetMascotIdle();
 });
 document.querySelectorAll("[data-novi-action]").forEach(button=>button.addEventListener("click",()=>runMascotAction(button.dataset.noviAction)));
@@ -157,11 +190,13 @@ document.querySelectorAll("[data-novi-action]").forEach(button=>button.addEventL
 let dragState=null,dragX=null,dragY=null;
 function clampMascotPosition(x,y){const minY=64,bottomLimit=window.innerHeight-78;return{x:Math.max(4,Math.min(window.innerWidth-mascotWrap.offsetWidth-4,x)),y:Math.max(minY,Math.min(bottomLimit-mascotWrap.offsetHeight,y))};}
 function applyMascotPosition(x,y){const q=clampMascotPosition(x,y);dragX=q.x;dragY=q.y;mascotWrap.classList.add("viewport-roaming");mascotWrap.style.position="fixed";mascotWrap.style.left=dragX+"px";mascotWrap.style.top=dragY+"px";mascotWrap.style.margin="0";mascotWrap.style.zIndex="6";}
-mascotWrap.addEventListener("pointerdown",event=>{if(event.target.closest("[data-novi-action]"))return;if(event.pointerType==="mouse"&&event.button!==0)return;const r=mascotWrap.getBoundingClientRect();if(dragX===null){dragX=r.left;dragY=r.top;}dragState={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,baseX:dragX,baseY:dragY,moved:false};try{mascotWrap.setPointerCapture(event.pointerId);}catch(error){}event.preventDefault();});
+mascotWrap.addEventListener("pointerdown",event=>{if(event.target.closest("[data-novi-action]"))return;if(event.pointerType==="mouse"&&event.button!==0)return;const r=mascotWrap.getBoundingClientRect();dragX=r.left;dragY=r.top;
+dragState={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,baseX:r.left,baseY:r.top,moved:false};try{mascotWrap.setPointerCapture(event.pointerId);}catch(error){}event.preventDefault();});
 mascotWrap.addEventListener("pointermove",event=>{if(!dragState||dragState.pointerId!==event.pointerId)return;const dx=event.clientX-dragState.startX,dy=event.clientY-dragState.startY;if(Math.abs(dx)+Math.abs(dy)>4){dragState.moved=true;mascotWrap.classList.add("is-dragging");mascotWrap.dataset.dragged="true";}if(dragState.moved)applyMascotPosition(dragState.baseX+dx,dragState.baseY+dy);});
-function finishMascotDrag(event){if(!dragState||dragState.pointerId!==event.pointerId)return;const moved=dragState.moved;dragState=null;mascotWrap.classList.remove("is-dragging");if(moved)setTimeout(()=>mascotWrap.dataset.dragged="false",120);}
+function finishMascotDrag(event){if(!dragState||dragState.pointerId!==event.pointerId)return;const moved=dragState.moved;dragState=null;mascotWrap.classList.remove("is-dragging");if(moved)setTimeout(()=>mascotWrap.dataset.dragged="false",450);}
 mascotWrap.addEventListener("pointerup",finishMascotDrag);mascotWrap.addEventListener("pointercancel",finishMascotDrag);window.addEventListener("resize",()=>{if(dragX!==null)applyMascotPosition(dragX,dragY);});
 mascot.addEventListener("keydown",event=>{const step=event.shiftKey?28:12;let x=dragX??mascotWrap.getBoundingClientRect().left,y=dragY??mascotWrap.getBoundingClientRect().top;if(event.key==="ArrowLeft")x-=step;else if(event.key==="ArrowRight")x+=step;else if(event.key==="ArrowUp")y-=step;else if(event.key==="ArrowDown")y+=step;else return;event.preventDefault();applyMascotPosition(x,y);});
+syncMascotPage("home");
 resetMascotIdle();
 
 const DB_NAME="novi-local-v1";

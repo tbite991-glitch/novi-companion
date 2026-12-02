@@ -235,5 +235,21 @@
 .converter-fields label{margin:8px 0}
 .conversion-result{background:#edf7f2;border-radius:12px;padding:12px;color:#286d56;font-size:13px;font-weight:700;line-height:1.5;min-height:44px;overflow-wrap:anywhere}
 .measure-pane[hidden]{display:none!important}
-#translateShortcut{grid-column:span 2;min-height:94px}
+#translateShortcut{min-height:124px}
 #translateBtn{margin-top:8px}
+
+/* Novi is visible on Home and Ask Novi only; touch dragging must not scroll the page. */
+.mascot-wrap{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.mascot-wrap.is-dragging{cursor:grabbing}
+#chat .mascot-wrap{height:132px;width:150px;margin:0 0 10px auto;transform:scale(.76);transform-origin:top right}
+#chat .mascot-wrap .mascot{left:11px}
+#chat .mascot-wrap .antenna{left:72px}
+#chat .mascot-wrap .antenna-dot{left:67px}
+#chat .mascot-wrap .workout-dumbbell{left:8px}
+.mascot-wrap.expression-angry .mascot,
+.mascot-wrap.expression-angry .ear,
+.mascot-wrap.expression-angry .body,
+.mascot-wrap.expression-angry .arm,
+.mascot-wrap.expression-angry .leg{background:linear-gradient(145deg,#ff8b83,#e34848)!important}
+.mascot-wrap.expression-angry .antenna{background:#e34848}
+.mascot-wrap.expression-angry .antenna-dot{background:#ff8b83}
