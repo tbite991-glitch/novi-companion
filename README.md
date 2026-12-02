@@ -116,3 +116,8 @@ Voice chat: replies use the device's built-in English speech voice with a higher
 
 ### v0.8.3
 - Hop duration increased to 5.2 seconds with a smoother ascent, brief pause at the top, and controlled descent. JavaScript cleanup timer extended to match the animation.
+
+## v0.8.4 updates
+- Tasks & Notes navigation now disables browser scroll restoration and explicitly scrolls the Tasks & Notes section to the top after it becomes active.
+- Doctor outfit now includes a nurse-style cap and a dark stethoscope loop; engineer outfit includes a hard hat and a marked measuring ruler; artist outfit includes a beret and two visible paintbrushes. Tool props animate with the working motion.
+- Hop is now a quick pop: immediate lift, short apex, and smooth return. JavaScript cleanup timer matches the 1.9-second animation.

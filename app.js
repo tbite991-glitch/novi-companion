@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const screens = [...document.querySelectorAll(".screen")];
 const navItems = [...document.querySelectorAll(".nav-item")];
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 function go(name){
  screens.forEach(s=>s.classList.toggle("active",s.id===name));
  navItems.forEach(n=>n.classList.toggle("active",n.dataset.go===name));
@@ -11,10 +12,18 @@ function go(name){
    document.body.scrollTop=0;
    const shell=document.querySelector(".app-shell");
    if(shell)shell.scrollTop=0;
+   const active=document.getElementById(name);
+   if(active) active.scrollTop=0;
  };
  resetScroll();
- requestAnimationFrame(()=>requestAnimationFrame(resetScroll));
- if(name==="settings")setTimeout(resetScroll,80);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   resetScroll();
+   if(name==="settings") document.getElementById("settings").scrollIntoView({block:"start",behavior:"instant"});
+ }));
+ if(name==="settings")setTimeout(()=>{
+   resetScroll();
+   document.getElementById("settings").scrollIntoView({block:"start",behavior:"instant"});
+ },120);
 }
 document.querySelectorAll("[data-go]").forEach(el=>el.addEventListener("click",()=>go(el.dataset.go)));
 $("settingsBtn").addEventListener("click",()=>go("settings"));
@@ -217,7 +226,7 @@ function runMascotAction(action){
     if(action==="sleep") setMascotMood("happy","I'm awake! What shall we do next?",true);
     else if(currentMood!=="sleepy") setMascotMood("happy","I'm ready for our next adventure!");
     resetMascotIdle();
-  },action==="dance"?10000:(action==="hop"?5400:6500));
+  },action==="dance"?10000:(action==="hop"?1900:6500));
   resetMascotIdle();
 }
 mascot.addEventListener("keydown",event=>{

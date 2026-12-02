@@ -392,3 +392,100 @@
 @media(prefers-reduced-motion:reduce){
   .mascot-wrap.action-hop{animation-duration:5.2s!important;}
 }
+
+/* v0.8.4: deterministic Tasks & Notes entry and profession-specific animated props. */
+#settings.screen.active{
+  display:block!important;
+  position:relative!important;
+  inset:auto!important;
+  top:0!important;
+  transform:none!important;
+  padding-top:12px!important;
+  margin-top:0!important;
+  min-height:0!important;
+  scroll-margin-top:0!important;
+}
+#settings .page-heading{margin-top:0!important;padding-top:0!important}
+
+/* Doctor: nurse cap plus a visible stethoscope worn around the neck. */
+.mascot-wrap.action-work[data-profession="doctor"] .prop-head{
+  left:calc(50% - 28px);top:10px;width:56px;height:29px;
+  background:#fff;border:2px solid #d6e1df;border-radius:18px 18px 5px 5px;
+  box-shadow:0 3px 0 #d9e7e2;
+}
+.mascot-wrap.action-work[data-profession="doctor"] .prop-head:after{
+  content:"+";position:absolute;left:20px;top:-3px;color:#273d5d;font:bold 21px/24px Arial;
+}
+.mascot-wrap.action-work[data-profession="doctor"] .prop-neck{
+  left:calc(50% - 21px);top:107px;width:42px;height:48px;
+  border:4px solid #263d5b;border-top:0;border-radius:0 0 21px 21px;
+}
+.mascot-wrap.action-work[data-profession="doctor"] .prop-tool{
+  left:calc(50% - 7px);top:145px;width:14px;height:15px;
+  border:3px solid #263d5b;border-radius:50%;background:#a7d9ed;
+}
+.mascot-wrap.action-work[data-profession="doctor"] .prop-head,
+.mascot-wrap.action-work[data-profession="doctor"] .prop-tool{filter:drop-shadow(0 2px 2px #20304022)}
+
+/* Engineer: construction hard hat and a hand-held ruler with visible measurement ticks. */
+.mascot-wrap.action-work[data-profession="engineer"] .prop-head{
+  left:calc(50% - 43px);top:29px;width:86px;height:23px;
+  background:linear-gradient(#ffd45e,#f0aa25);border:3px solid #a97725;
+  border-radius:42px 42px 8px 8px;box-shadow:0 5px 0 -2px #d99b32;
+}
+.mascot-wrap.action-work[data-profession="engineer"] .prop-hand{
+  right:7px;top:118px;width:12px;height:57px;background:#e5b85c;
+  border:2px solid #9c7137;border-radius:4px;transform:rotate(-15deg);
+}
+.mascot-wrap.action-work[data-profession="engineer"] .prop-tool{
+  right:9px;top:111px;width:17px;height:59px;
+  background:repeating-linear-gradient(to bottom,#ffe08b 0 7px,#8f6b35 7px 8px);
+  border:2px solid #9c7137;border-radius:2px;transform:rotate(-15deg);
+  box-shadow:0 2px 4px #263d5b33;
+}
+
+/* Artist: beret and two paintbrushes held upright, with visible bristles. */
+.mascot-wrap.action-work[data-profession="artist"] .prop-head{
+  left:calc(50% - 34px);top:18px;width:68px;height:23px;
+  background:#48517c;border:3px solid #293453;border-radius:55% 55% 12% 12%;
+  transform:rotate(-9deg);
+}
+.mascot-wrap.action-work[data-profession="artist"] .prop-hand{
+  left:3px;top:72px;width:8px;height:91px;background:#d6a36c;
+  border:2px solid #805b3b;border-radius:4px;transform:rotate(-24deg);
+}
+.mascot-wrap.action-work[data-profession="artist"] .prop-hand:before,
+.mascot-wrap.action-work[data-profession="artist"] .prop-tool:before{
+  content:"";position:absolute;left:-3px;top:-14px;width:10px;height:15px;
+  background:#48517c;border:1px solid #293453;border-radius:70% 70% 25% 25%;
+}
+.mascot-wrap.action-work[data-profession="artist"] .prop-tool{
+  right:7px;top:69px;width:8px;height:94px;background:#d6a36c;
+  border:2px solid #805b3b;border-radius:4px;transform:rotate(19deg);
+}
+.mascot-wrap.action-work[data-profession="artist"] .prop-tool:before{background:#35bfc4}
+
+/* Keep the work props moving with Novi's hands instead of looking like floating labels. */
+.mascot-wrap.action-work[data-profession="engineer"] .prop-tool,
+.mascot-wrap.action-work[data-profession="artist"] .prop-tool,
+.mascot-wrap.action-work[data-profession="artist"] .prop-hand{
+  animation:work-tool-motion .72s ease-in-out infinite alternate;
+  transform-origin:50% 10%;
+}
+@keyframes work-tool-motion{from{translate:0 0;rotate:-3deg}to{translate:2px -7px;rotate:5deg}}
+
+/* Hop is a quick pop: immediate launch, tiny apex beat, then a smooth return. */
+.mascot-wrap.action-hop{
+  position:fixed!important;left:50%!important;bottom:0!important;top:auto!important;
+  margin:0!important;z-index:1000!important;
+  animation:novi-quick-pop 1.9s cubic-bezier(.2,.78,.25,1) both!important;
+  will-change:transform;
+}
+@keyframes novi-quick-pop{
+  0%{transform:translate(-50%,0)}
+  9%{transform:translate(-50%,-5vh)}
+  39%{transform:translate(-50%,-78vh)}
+  48%{transform:translate(-50%,-78vh)}
+  100%{transform:translate(-50%,0)}
+}
+@media(prefers-reduced-motion:reduce){.mascot-wrap.action-hop{animation:none!important}}
