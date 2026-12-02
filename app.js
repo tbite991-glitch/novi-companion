@@ -226,11 +226,15 @@ let activeUtterance=null;
 function loadSpeechVoice(){
   if(!window.speechSynthesis) return;
   const voices=window.speechSynthesis.getVoices()||[];
-  speechVoice=voices.find(v=>/^en-IN$/i.test(v.lang) && /female|woman/i.test(v.name))
-    || voices.find(v=>/^en/i.test(v.lang) && /female|woman/i.test(v.name))
+  // Prefer a locally installed voice named Ana if the device exposes one.
+  // Otherwise choose a natural English feminine voice; the zVoiceAI Ana model
+  // is a downloadable MP3 generator, not a browser voice/API we can call here.
+  speechVoice=voices.find(v=>/^ana$/i.test(v.name) && /^en/i.test(v.lang))
+    || voices.find(v=>/^en-US$/i.test(v.lang) && /female|woman|natural/i.test(v.name))
+    || voices.find(v=>/^en/i.test(v.lang) && /female|woman|natural/i.test(v.name))
+    || voices.find(v=>/^en-US$/i.test(v.lang))
     || voices.find(v=>/^en-IN$/i.test(v.lang))
     || voices.find(v=>/^en-GB$/i.test(v.lang))
-    || voices.find(v=>/^en-US$/i.test(v.lang))
     || voices.find(v=>/^en/i.test(v.lang)) || null;
 }
 if(window.speechSynthesis){
@@ -257,8 +261,8 @@ function speakChatReply(text){
     activeUtterance=new SpeechSynthesisUtterance(cleanTextForSpeech(text));
     activeUtterance.lang=speechVoice?.lang||"en-IN";
     if(speechVoice) activeUtterance.voice=speechVoice;
-    activeUtterance.rate=0.88;activeUtterance.pitch=1.65;activeUtterance.volume=1;
-    activeUtterance.onstart=()=>setVoiceStatus("Novi is reading the reply aloud…");
+    activeUtterance.rate=0.94;activeUtterance.pitch=1.18;activeUtterance.volume=0.92;
+    activeUtterance.onstart=()=>setVoiceStatus("Novi is speaking in a softer voice…");
     activeUtterance.onend=()=>{activeUtterance=null;setVoiceStatus("Voice ready. Send another message to hear Novi again.");};
     activeUtterance.onerror=event=>{
       activeUtterance=null;

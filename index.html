@@ -15,7 +15,7 @@
     <header class="topbar">
       <a class="brand" href="#home" aria-label="Novi home"><span class="brand-mark">n</span><span>Novi</span></a>
       <button id="installBtn" class="quiet-button" hidden>Install app</button>
-      <button id="settingsBtn" class="icon-button" aria-label="Settings">⚙</button>
+      <button id="settingsBtn" class="icon-button" aria-label="Tasks and notes">⚙</button>
     </header>
 
     <main>
@@ -181,21 +181,22 @@
           <small id="translationStatus" class="muted tiny">Uses a free online translation service; internet connection required.</small>
         </div>
 </div>
+      </section>
+
+      <section id="settings" class="screen">
+        <div class="page-heading"><button class="back-button" data-go="home">←</button><div><h1>Tasks & Notes</h1><p class="muted small">Your personal space, saved on this device.</p></div>
         <div class="panel">
-          <h2>Tasks</h2>
+          <h2>My Tasks</h2>
           <form id="taskForm" class="inline-form"><input id="taskInput" maxlength="120" placeholder="Add a task…" required><button class="send-button" aria-label="Add task">＋</button></form>
           <ul id="taskList" class="saved-list"></ul>
         </div>
         <div class="panel">
-          <h2>Notes</h2>
+          <h2>My Notes</h2>
           <textarea id="noteInput" rows="4" maxlength="3000" placeholder="Write something you want to remember…"></textarea>
           <div class="row-between"><small class="muted">Saved on this device</small><button id="saveNoteBtn" class="secondary-button">Save note</button></div>
           <div id="noteList" class="note-list"></div>
         </div>
-      </section>
-
-      <section id="settings" class="screen">
-        <div class="page-heading"><button class="back-button" data-go="home">←</button><div><h1>Settings & privacy</h1><p class="muted small">You decide what Novi can use.</p></div></div>
+</div>
         <div class="panel">
           <h2>Permissions</h2>
           <p class="muted small">Novi asks only when you start a feature that needs access. Denying a permission won't block the rest of the app.</p>
@@ -213,7 +214,7 @@
         </div>
         <div class="panel">
           <h2>About Novi</h2>
-          <p class="muted small">PWA 0.7.4 · Mock AI chat · No paid APIs</p>
+          <p class="muted small">PWA 0.7.7 · Mock AI chat · No paid APIs</p>
         </div>
       </section>
     </main>

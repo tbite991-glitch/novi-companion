@@ -80,3 +80,12 @@ Voice chat: replies use the device's built-in English speech voice with a higher
 ## v0.7.5 currency rate fix
 - Switched currency conversion to a free INR-based exchange-rate endpoint that returns a broad currency table. Cross-currency results are calculated from the INR base rates.
 - Rates remain indicative and require an internet connection.
+
+
+## v0.7.7 updates
+- Tasks and Notes are now on the existing top-right gear page; removed from Quick Tasks and other screens.
+- Existing IndexedDB task and note storage remains in place.
+- Work action laptop is forced to the foreground and enlarged for visibility.
+- Five action buttons are kept on one compact horizontal row on mobile.
+- Chat speech uses a softer, less exaggerated device TTS profile and prefers an installed voice named Ana if available.
+- Important voice limitation: zVoiceAI's Ana is a downloadable MP3 generator, not an embeddable browser voice/API. Exact Ana voice playback is not integrated; current chat speech still depends on the device's installed TTS voices.
