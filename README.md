@@ -99,3 +99,9 @@ Voice chat: replies use the device's built-in English speech voice with a higher
 - Removed service-worker registration and the service-worker file. On first load, the app unregisters the prior Novi service worker and deletes its `novi-shell-*` cache. No background jobs, push, or periodic sync are used.
 - Work laptop is positioned over Novi's lower face, leaving both eyes visible.
 - Voice remains the device's built-in TTS. The exact Ana generator voice is not embedded or licensed as an app voice in this release; matching it exactly requires a licensed audio/voice integration.
+
+
+## v0.8.0 updates
+- Work cycles through four Novi profession outfits on each tap: Doctor (stethoscope), Engineer (hard hat and ruler), Chef, and Artist.
+- Dance adds headphones and a party cap.
+- Hop moves Novi from near the bottom edge to the top of the screen, then returns to the prior position when the action ends.

@@ -283,3 +283,36 @@
 .mascot-wrap.action-work .work-laptop{z-index:40!important;opacity:1!important;left:50%;bottom:16px!important;width:92px;height:58px;transform:translateX(-50%) scale(1.05)!important;filter:drop-shadow(0 3px 4px rgba(30,70,55,.22))}
 .mascot-wrap.action-work .laptop-screen{left:17px;top:0;width:58px;height:42px}
 .mascot-wrap.action-work .laptop-base{left:8px;bottom:7px;width:76px}
+
+/* v0.7.9: compact task page and a clearly foregrounded laptop. */
+#settings .page-heading{margin-bottom:10px!important}
+#settings>.panel{margin-top:0!important;margin-bottom:12px!important;padding:16px!important}
+#settings>.panel h2{margin-top:0!important;margin-bottom:10px!important}
+#settings>.panel p{margin-top:6px!important;margin-bottom:10px!important}
+#settings .inline-form{margin-top:6px!important}
+#settings .saved-list:empty,#settings .note-list:empty{display:none!important}
+.mascot-wrap.action-work{isolation:isolate}
+.mascot-wrap.action-work .mascot{z-index:1!important}
+.mascot-wrap.action-work .work-laptop{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  position:absolute!important;z-index:100!important;left:50%!important;top:101px!important;bottom:auto!important;
+  width:100px!important;height:62px!important;transform:translateX(-50%)!important;
+  pointer-events:none!important;filter:drop-shadow(0 3px 5px rgba(30,70,55,.25));
+}
+.mascot-wrap.action-work .work-laptop .laptop-screen{left:21px!important;top:0!important;width:58px!important;height:43px!important;box-sizing:border-box}
+.mascot-wrap.action-work .work-laptop .laptop-base{left:8px!important;bottom:9px!important;width:84px!important;height:6px!important}
+
+/* v0.8.0: profession outfits, dance accessories and a full-screen hop. */
+.work-accessory,.dance-headphones,.dance-party-cap{display:none;position:absolute;pointer-events:none;z-index:60}
+.mascot-wrap.action-work .work-accessory{display:block;left:50%;top:9px;transform:translateX(-50%);font-size:27px;line-height:1;white-space:nowrap;filter:drop-shadow(0 2px 2px rgba(0,0,0,.12))}
+.mascot-wrap.action-work[data-profession="doctor"] .work-accessory{top:68px;left:50%;font-size:31px}
+.mascot-wrap.action-work[data-profession="engineer"] .work-accessory{top:1px;font-size:25px}
+.mascot-wrap.action-work[data-profession="chef"] .work-accessory{top:0;font-size:28px}
+.mascot-wrap.action-work[data-profession="artist"] .work-accessory{top:0;font-size:28px}
+.mascot-wrap.action-dance .dance-headphones{display:block;left:50%;top:27px;width:112px;height:69px;transform:translateX(-50%);border:6px solid #485a78;border-bottom:0;border-radius:62px 62px 0 0;z-index:30}
+.mascot-wrap.action-dance .dance-headphones span,.mascot-wrap.action-dance .dance-headphones i{position:absolute;top:34px;width:15px;height:27px;border-radius:6px;background:#f2a85e;border:3px solid #485a78}
+.mascot-wrap.action-dance .dance-headphones span{left:-8px}.mascot-wrap.action-dance .dance-headphones i{right:-8px}
+.mascot-wrap.action-dance .dance-party-cap{display:block;left:50%;top:-7px;transform:translateX(-50%) rotate(-12deg);font-size:31px;z-index:70}
+.mascot-wrap.action-hop{position:fixed!important;left:50%!important;top:calc(100dvh - 205px)!important;transform:translateX(-50%)!important;z-index:20!important;animation:novi-screen-hop 6.5s cubic-bezier(.35,.05,.25,1) both!important}
+@keyframes novi-screen-hop{0%{top:calc(100dvh - 205px)}12%{top:calc(100dvh - 205px)}45%{top:70px}65%{top:70px}100%{top:70px}}
+@media(prefers-reduced-motion:reduce){.mascot-wrap.action-hop{animation:none!important;top:70px!important}}

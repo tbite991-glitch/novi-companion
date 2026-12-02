@@ -15,6 +15,13 @@ const mascot=$("noviMascot");
 const mascotWrap=document.querySelector(".mascot-wrap");
 let mascotTaps=0, mascotTapReset=null, mascotIdleTimer=null, actionTimer=null, angryTimer=null;
 let currentMood="happy";
+let workProfessionIndex=-1;
+const workProfessions=[
+ {key:"doctor",name:"Doctor",accessory:"🩺"},
+ {key:"engineer",name:"Engineer",accessory:"👷 📏"},
+ {key:"chef",name:"Chef",accessory:"👨‍🍳"},
+ {key:"artist",name:"Artist",accessory:"🎨"}
+];
 const mascotHomeParent=mascotWrap.parentElement;
 function syncMascotPage(name){
  if(name==="chat"){
@@ -116,6 +123,26 @@ function playNoviSound(kind){
       fundamental.stop(start+duration+.03);harmonic.stop(start+duration+.03);
     };
 
+    if(kind==="tap"){
+      // Gentle baby-like "oo" coo: soft sine glide with a warm filtered overtone.
+      const osc=ctx.createOscillator(), warmth=ctx.createOscillator();
+      const mix=ctx.createGain(), warmGain=ctx.createGain(), filter=ctx.createBiquadFilter(), env=ctx.createGain();
+      osc.type="sine";warmth.type="sine";
+      osc.frequency.setValueAtTime(620,now);
+      osc.frequency.exponentialRampToValueAtTime(480,now+.24);
+      osc.frequency.exponentialRampToValueAtTime(560,now+.48);
+      warmth.frequency.setValueAtTime(1240,now);
+      warmth.frequency.exponentialRampToValueAtTime(960,now+.24);
+      warmth.frequency.exponentialRampToValueAtTime(1120,now+.48);
+      warmGain.gain.value=.10;filter.type="lowpass";filter.frequency.value=1500;
+      env.gain.setValueAtTime(.0001,now);
+      env.gain.exponentialRampToValueAtTime(.018,now+.07);
+      env.gain.setTargetAtTime(.0001,now+.20,.13);
+      osc.connect(mix);warmth.connect(warmGain);warmGain.connect(mix);
+      mix.connect(filter);filter.connect(env);env.connect(ctx.destination);
+      osc.start(now);warmth.start(now);osc.stop(now+.72);warmth.stop(now+.72);
+      return;
+    }
     if(kind==="dance"){
       // Warm, gentle guitar-like arpeggio; 25 notes span 10 seconds.
       const notes=[196,247,294,247,220,262,330,262,196,247,294,370,330,294,247,196,220,262,330,294,247,220,196,247,294];
@@ -152,7 +179,15 @@ function resetMascotIdle(){
   },30000);
 }
 function runMascotAction(action){
-  const messages={dance:"Let's dance! Tap Novi to stop.",work:"Time to focus and get things done.",hop:"Boing!",play:"Workout time! Novi is lifting dumbbells.",sleep:"Novi is taking a tiny nap."};
+  const messages={dance:"Let's dance! Tap Novi to stop.",hop:"Boing! Up we go!",play:"Workout time! Novi is lifting dumbbells.",sleep:"Novi is taking a tiny nap."};
+  if(action==="work"){
+    workProfessionIndex=(workProfessionIndex+1)%workProfessions.length;
+    const profession=workProfessions[workProfessionIndex];
+    mascotWrap.dataset.profession=profession.key;
+    const accessory=mascotWrap.querySelector(".work-accessory");
+    accessory.textContent=profession.accessory;
+    messages.work=`Novi the ${profession.name} is ready for work!`;
+  }
   const mood={dance:"excited",work:"focused",hop:"happy",play:"focused",sleep:"sleepy"}[action]||"happy";
   setMascotMood(mood,messages[action],false);
   playNoviSound(action);
@@ -174,13 +209,14 @@ mascot.addEventListener("click",()=>{
   if(mascotWrap.dataset.dragged==="true"){mascotWrap.dataset.dragged="false";return;}
   if(mascotWrap.classList.contains("action-dance")){clearTimeout(actionTimer);actionTimer=null;mascotWrap.classList.remove("action-dance");setMascotMood("happy","Dance stopped! What's next?",true);resetMascotIdle();return;}
   clearTimeout(mascotTapReset);mascotTaps++;
+  playNoviSound("tap");
   if(currentMood==="sleepy"){
-    mascotTaps=1;setMascotMood("happy","Good morning! I'm awake again.",true);
+    mascotTaps=1;setMascotMood("happy","Good morning! I'm awake again.",false);
   }else if(mascotTaps>=4){
-    setMascotMood("angry","Hehe—too many taps! Give me a little space.",true);mascotTaps=0;
-  }else if(mascotTaps===1){setMascotMood("happy","That feels nice!",true);}
+    setMascotMood("angry","Hehe—too many taps! Give me a little space.",false);mascotTaps=0;
+  }else if(mascotTaps===1){setMascotMood("happy","That feels nice!",false);}
   else if(mascotTaps===2){setMascotMood("happy","Hehe! Again?");}
-  else{setMascotMood("playful","You're making me giggle!",true);}
+  else{setMascotMood("playful","You're making me giggle!",false);}
   mascotTapReset=setTimeout(()=>{mascotTaps=0;},5000);
   resetMascotIdle();
 });
