@@ -278,3 +278,117 @@
 #settings .page-heading{margin-top:0!important}
 .mascot-wrap.action-hop{position:fixed!important;left:50%!important;bottom:0!important;top:auto!important;margin:0!important;z-index:1000!important;animation:novi-full-screen-hop 2.2s cubic-bezier(.35,.05,.55,.95) both}
 @keyframes novi-full-screen-hop{0%,100%{transform:translate(-50%,0)}45%,55%{transform:translate(-50%,-78vh)}}
+
+
+/* v0.8.2: fix Tasks & Notes viewport jump and make every action visibly animated. */
+#settings.screen.active{
+  display:block!important;
+  padding-top:14px!important;
+  margin-top:0!important;
+  min-height:0!important;
+  animation:none!important;
+  transform:none!important;
+  scroll-margin-top:0!important;
+}
+#settings .page-heading{margin:0 0 18px!important;padding-top:0!important}
+#settings>.panel{margin:0 0 12px!important;padding:16px!important}
+#settings .panel h2{margin:0 0 10px!important}
+#settings .inline-form{margin:0!important}
+#settings .saved-list:empty,#settings .note-list:empty{display:none!important}
+#settings .saved-list:empty + *{margin-top:0!important}
+
+/* Work is a real action, not just a costume switch. Novi visibly moves while working. */
+.mascot-wrap.action-work .mascot{animation:novi-working 1.05s ease-in-out infinite!important}
+.mascot-wrap.action-work .arm.left{animation:work-arm-left .52s ease-in-out infinite alternate}
+.mascot-wrap.action-work .arm.right{animation:work-arm-right .52s ease-in-out infinite alternate}
+.mascot-wrap.action-work .work-accessory{z-index:90!important}
+@keyframes novi-working{
+  0%,100%{transform:translateY(0) rotateZ(0) translateZ(18px)}
+  25%{transform:translateY(-4px) rotateZ(-3deg) translateZ(22px)}
+  50%{transform:translateY(0) rotateZ(2deg) translateZ(18px)}
+  75%{transform:translateY(-3px) rotateZ(-2deg) translateZ(22px)}
+}
+@keyframes work-arm-left{from{transform:rotate(17deg)}to{transform:rotate(-18deg)}}
+@keyframes work-arm-right{from{transform:rotate(-17deg)}to{transform:rotate(20deg)}}
+
+/* Doctor: stethoscope visibly loops around the neck and hangs over the chest. */
+.mascot-wrap.action-work[data-profession="doctor"] .prop-neck{
+  left:calc(50% - 20px);top:108px;width:40px;height:43px;
+  border:4px solid #d94d58;border-top:0;border-radius:0 0 20px 20px;
+}
+.mascot-wrap.action-work[data-profession="doctor"] .prop-tool{
+  left:calc(50% - 6px);top:140px;width:12px;height:15px;
+  border:3px solid #d94d58;border-radius:50%;background:#e8f6f4;
+}
+.mascot-wrap.action-work[data-profession="doctor"] .prop-head{
+  left:calc(50% - 6px);top:105px;width:12px;height:12px;
+  border:3px solid #d94d58;border-radius:50%;background:#e8f6f4;
+}
+/* Engineer: a broad hard hat sits on the head; the ruler is a marked measuring scale held at the side. */
+.mascot-wrap.action-work[data-profession="engineer"] .prop-head{
+  left:calc(50% - 40px);top:35px;width:80px;height:19px;
+  background:#f5bd42;border:3px solid #a97725;border-radius:30px 30px 6px 6px;
+  box-shadow:inset 0 4px 0 rgba(255,255,255,.28),0 4px 0 -1px #d99b32;
+}
+.mascot-wrap.action-work[data-profession="engineer"] .prop-hand{
+  right:12px;top:118px;width:13px;height:53px;background:#e3b45b;
+  border:2px solid #9c7137;border-radius:3px;transform:rotate(-18deg);
+}
+.mascot-wrap.action-work[data-profession="engineer"] .prop-tool{
+  right:9px;top:116px;width:17px;height:48px;
+  background:repeating-linear-gradient(to bottom,#f7d77a 0 5px,#8e6a35 5px 6px);
+  border:2px solid #9c7137;border-radius:2px;transform:rotate(-18deg);
+}
+/* Chef's toque sits above the head, not on the antenna. */
+.mascot-wrap.action-work[data-profession="chef"] .prop-head{
+  left:calc(50% - 27px);top:18px;width:54px;height:34px;
+  background:radial-gradient(ellipse at 50% 15%,#fff 0 45%,#e8efeb 100%);
+  border:2px solid #c9d7d0;border-radius:22px 22px 7px 7px;
+}
+.mascot-wrap.action-work[data-profession="chef"] .prop-neck{
+  left:calc(50% - 30px);top:47px;width:60px;height:8px;
+  background:#fff;border:1px solid #c9d7d0;border-radius:5px;
+}
+
+/* Dance becomes a continuous party: looping full-body movement, lively accessories and confetti. */
+.mascot-wrap.action-dance .mascot{animation:novi-party-dance .62s ease-in-out infinite!important}
+.mascot-wrap.action-dance .arm.left{animation:party-arm-left .31s ease-in-out infinite alternate}
+.mascot-wrap.action-dance .arm.right{animation:party-arm-right .31s ease-in-out infinite alternate}
+.mascot-wrap.action-dance .dance-headphones{animation:party-headphones .62s ease-in-out infinite}
+.mascot-wrap.action-dance .dance-party-cap{animation:party-cap .62s ease-in-out infinite}
+.mascot-wrap.action-dance .dance-party-cap:before,
+.mascot-wrap.action-dance .dance-party-cap:after{
+  content:"";position:absolute;width:7px;height:13px;border-radius:3px;
+  background:#e68eac;top:14px;left:-34px;transform:rotate(-35deg);
+  box-shadow:50px 14px 0 #72bfa5,35px -18px 0 #f3c95f;
+}
+.mascot-wrap.action-dance .dance-party-cap:after{left:25px;top:3px;background:#8c79c9;transform:rotate(35deg);box-shadow:-54px 24px 0 #f3a17f,18px 34px 0 #e68eac}
+@keyframes novi-party-dance{
+  0%,100%{transform:translateY(0) rotate(0) translateZ(18px) scale(1)}
+  25%{transform:translateY(-12px) rotate(-13deg) translateZ(24px) scale(1.04)}
+  50%{transform:translateY(1px) rotate(12deg) translateZ(18px) scale(.98)}
+  75%{transform:translateY(-9px) rotate(-8deg) translateZ(23px) scale(1.03)}
+}
+@keyframes party-arm-left{to{transform:rotate(62deg)}}
+@keyframes party-arm-right{to{transform:rotate(-62deg)}}
+@keyframes party-headphones{50%{transform:translateX(-50%) rotate(8deg)}}
+@keyframes party-cap{50%{transform:translateX(-50%) rotate(10deg) translateY(-5px)}}
+
+/* Hop: slower, smoother full-screen flight; keep the wrapper mounted until it lands. */
+.mascot-wrap.action-hop{
+  position:fixed!important;left:50%!important;bottom:0!important;top:auto!important;
+  margin:0!important;z-index:1000!important;
+  animation:novi-full-screen-hop 5.2s cubic-bezier(.22,.61,.36,1) both!important;
+  will-change:transform;
+}
+@keyframes novi-full-screen-hop{
+  0%{transform:translate(-50%,0)}
+  12%{transform:translate(-50%,-2vh)}
+  48%{transform:translate(-50%,-78vh)}
+  58%{transform:translate(-50%,-78vh)}
+  94%{transform:translate(-50%,0)}
+  100%{transform:translate(-50%,0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .mascot-wrap.action-hop{animation-duration:5.2s!important;}
+}

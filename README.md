@@ -101,14 +101,18 @@ Voice chat: replies use the device's built-in English speech voice with a higher
 - Voice remains the device's built-in TTS. The exact Ana generator voice is not embedded or licensed as an app voice in this release; matching it exactly requires a licensed audio/voice integration.
 
 
-## v0.8.1 updates
+## v0.8.3 updates
 - Work cycles through four Novi profession outfits on each tap: Doctor (stethoscope), Engineer (hard hat and ruler), Chef, and Artist.
 - Dance adds headphones and a party cap.
 - Hop moves Novi from near the bottom edge to the top of the screen, then returns to the prior position when the action ends.
 
 
-## v0.8.1 fixes
+## v0.8.3 fixes
 - Tasks & Notes page is forced to start at the top below the app header.
 - Work cycles through Doctor (stethoscope), Engineer (hard hat and hand-held ruler), Chef (chef hat), and Artist (beret and brush). Accessories are CSS-drawn; no profession emojis and no laptop.
 - Dance uses CSS-drawn headphones and a party hat.
 - Hop briefly travels from the bottom edge to near the top of the viewport and returns.
+
+
+### v0.8.3
+- Hop duration increased to 5.2 seconds with a smoother ascent, brief pause at the top, and controlled descent. JavaScript cleanup timer extended to match the animation.

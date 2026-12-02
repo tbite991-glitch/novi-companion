@@ -5,10 +5,16 @@ function go(name){
  screens.forEach(s=>s.classList.toggle("active",s.id===name));
  navItems.forEach(n=>n.classList.toggle("active",n.dataset.go===name));
  if(typeof syncMascotPage==="function")syncMascotPage(name);
- window.scrollTo({top:0,left:0,behavior:"instant"});
- document.documentElement.scrollTop=0;
- document.body.scrollTop=0;
- requestAnimationFrame(()=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;});
+ const resetScroll=()=>{
+   window.scrollTo(0,0);
+   document.documentElement.scrollTop=0;
+   document.body.scrollTop=0;
+   const shell=document.querySelector(".app-shell");
+   if(shell)shell.scrollTop=0;
+ };
+ resetScroll();
+ requestAnimationFrame(()=>requestAnimationFrame(resetScroll));
+ if(name==="settings")setTimeout(resetScroll,80);
 }
 document.querySelectorAll("[data-go]").forEach(el=>el.addEventListener("click",()=>go(el.dataset.go)));
 $("settingsBtn").addEventListener("click",()=>go("settings"));
@@ -211,7 +217,7 @@ function runMascotAction(action){
     if(action==="sleep") setMascotMood("happy","I'm awake! What shall we do next?",true);
     else if(currentMood!=="sleepy") setMascotMood("happy","I'm ready for our next adventure!");
     resetMascotIdle();
-  },action==="dance"?10000:(action==="hop"?2500:6500));
+  },action==="dance"?10000:(action==="hop"?5400:6500));
   resetMascotIdle();
 }
 mascot.addEventListener("keydown",event=>{
