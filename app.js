@@ -262,9 +262,15 @@ function speakChatReply(text){
     activeUtterance.lang=speechVoice?.lang||"en-IN";
     if(speechVoice) activeUtterance.voice=speechVoice;
     activeUtterance.rate=0.94;activeUtterance.pitch=1.18;activeUtterance.volume=0.92;
-    activeUtterance.onstart=()=>setVoiceStatus("Novi is speaking in a softer voice…");
+    activeUtterance.onstart=()=>{
+      if(cleanTextForSpeech(text)==="Hi, I am Novi!"){
+        startupGreetingDone=true;startupGreetingPending=false;
+      }
+      setVoiceStatus("Novi is speaking in a softer voice…");
+    };
     activeUtterance.onend=()=>{activeUtterance=null;setVoiceStatus("Voice ready. Send another message to hear Novi again.");};
     activeUtterance.onerror=event=>{
+      if(cleanTextForSpeech(text)==="Hi, I am Novi!")startupGreetingPending=false;
       activeUtterance=null;
       setVoiceStatus("Voice playback failed ("+(event.error||"unknown error")+"). Check Android Text-to-speech settings.");
     };
@@ -373,4 +379,38 @@ $("exportBtn").addEventListener("click",async()=>{const data={tasks:await reques
 $("clearDataBtn").addEventListener("click",async()=>{if(!confirm("Delete all Novi tasks and notes stored in this browser? This cannot be undone."))return;await request(store("tasks","readwrite").clear());await request(store("notes","readwrite").clear());renderTasks();renderNotes()});
 
 openDB().then(()=>{renderTasks();renderNotes()}).catch(()=>{console.warn("Local database unavailable; task and note storage may not work.")});
-if("serviceWorker"in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker registration failed",err)));
+// Novi has no background jobs, push notifications or periodic sync. Remove the
+// previous shell service worker so it cannot wake for future fetch events.
+if("serviceWorker"in navigator && location.protocol.startsWith("http")){
+ window.addEventListener("load",async()=>{
+  try{
+   const registrations=await navigator.serviceWorker.getRegistrations();
+   for(const registration of registrations){
+    if(registration.scope.startsWith(location.origin+"/") && registration.scope.includes("/novi-companion/")){
+     await registration.unregister();
+    }
+   }
+   if("caches"in window){
+    const keys=await caches.keys();
+    for(const key of keys)if(key.startsWith("novi-shell-"))await caches.delete(key);
+   }
+  }catch(error){console.warn("Could not remove the old Novi background worker.",error);}
+ });
+}
+
+// Say a short hello once when Novi opens. If Android blocks speech before a
+// user gesture, retry on the first gesture; do not repeat on page navigation.
+let startupGreetingDone=false;
+let startupGreetingPending=false;
+function playStartupGreeting(){
+ if(startupGreetingDone || startupGreetingPending || !window.speechSynthesis || typeof SpeechSynthesisUtterance==="undefined")return;
+ startupGreetingPending=true;
+ speakChatReply("Hi, I am Novi!");
+}
+function retryStartupGreeting(){
+ if(startupGreetingDone){window.removeEventListener("pointerdown",retryStartupGreeting);window.removeEventListener("keydown",retryStartupGreeting);return;}
+ if(!startupGreetingPending)playStartupGreeting();
+}
+window.addEventListener("pointerdown",retryStartupGreeting);
+window.addEventListener("keydown",retryStartupGreeting);
+window.addEventListener("load",()=>setTimeout(playStartupGreeting,650));

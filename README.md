@@ -89,3 +89,13 @@ Voice chat: replies use the device's built-in English speech voice with a higher
 - Five action buttons are kept on one compact horizontal row on mobile.
 - Chat speech uses a softer, less exaggerated device TTS profile and prefers an installed voice named Ana if available.
 - Important voice limitation: zVoiceAI's Ana is a downloadable MP3 generator, not an embeddable browser voice/API. Exact Ana voice playback is not integrated; current chat speech still depends on the device's installed TTS voices.
+
+
+## v0.7.8 updates
+- Fixed malformed Tasks & Notes page markup that caused the heading and cards to share a flex row and left excessive blank space.
+- Tasks and Notes now use full-width stacked cards with responsive input and save controls.
+- Sleep expression now shows closed eyelids.
+- Novi speaks a short "Hi, I am Novi!" greeting once on app open; if Android blocks automatic speech, it retries on the first user gesture.
+- Removed service-worker registration and the service-worker file. On first load, the app unregisters the prior Novi service worker and deletes its `novi-shell-*` cache. No background jobs, push, or periodic sync are used.
+- Work laptop is positioned over Novi's lower face, leaving both eyes visible.
+- Voice remains the device's built-in TTS. The exact Ana generator voice is not embedded or licensed as an app voice in this release; matching it exactly requires a licensed audio/voice integration.

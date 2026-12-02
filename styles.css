@@ -263,3 +263,23 @@
 .mascot-wrap.action-work .mascot{z-index:2}
 .mascot-wrap.action-work .work-laptop .laptop-screen{background:#f7fffb;border-color:#477b67}
 .mascot-wrap.action-work .work-laptop .laptop-base{background:#477b67}
+
+/* v0.7.8: clean Tasks & Notes layout; cards stack naturally at full width. */
+#settings .page-heading{display:flex;align-items:center;gap:14px;margin:4px 0 22px}
+#settings .page-heading>div{min-width:0;flex:1}
+#settings>.panel{display:block;width:100%;max-width:100%;margin:0 0 16px;box-sizing:border-box}
+#settings .inline-form{display:flex;align-items:center;gap:10px;width:100%}
+#settings .inline-form input{flex:1;min-width:0;width:100%}
+#settings textarea{width:100%;min-height:112px;box-sizing:border-box}
+#settings .row-between{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#settings .row-between small{flex:1 1 auto}
+#settings .row-between button{flex:0 0 auto}
+#settings .saved-list,#settings .note-list{width:100%;margin-top:12px}
+@media(min-width:700px){#settings>.panel{max-width:760px}}
+/* Sleep means closed eyelids, not tiny open eyes. */
+.mascot-wrap.expression-sleepy .eye{height:0!important;width:13px!important;top:34px!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;border-top:3px solid #e6fff5!important}
+.mascot-wrap.expression-sleepy .brow{opacity:0!important}
+/* Laptop sits across Novi's lower face; both eyes remain unobstructed. */
+.mascot-wrap.action-work .work-laptop{z-index:40!important;opacity:1!important;left:50%;bottom:16px!important;width:92px;height:58px;transform:translateX(-50%) scale(1.05)!important;filter:drop-shadow(0 3px 4px rgba(30,70,55,.22))}
+.mascot-wrap.action-work .laptop-screen{left:17px;top:0;width:58px;height:42px}
+.mascot-wrap.action-work .laptop-base{left:8px;bottom:7px;width:76px}
