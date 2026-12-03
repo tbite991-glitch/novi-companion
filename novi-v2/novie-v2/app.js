@@ -17,7 +17,9 @@ let cameraStream = null;
 let scanLoop = 0;
 let activeTool = '';
 let selectedQrResult = '';
-let currentAction = 'wave';
+let currentAction = localStorage.getItem('novi-last-action') || 'idle';
+let mascotTapCount = 0;
+let mascotTapTimer = 0;
 let qrDetector = null;
 let jsQRFn = null;
 let qrcodeLoaded = false;
@@ -86,18 +88,22 @@ function updateClock() {
   $('dateText').textContent = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }).format(now);
   $('timeText').textContent = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' }).format(now);
   const hour = now.getHours();
-  document.body.classList.toggle('night-mode', hour < 6 || hour > 21);
+  const month = now.getMonth();
+  document.body.classList.toggle('night-mode', hour < 6 || hour >= 21);
+  const timeOfDay = hour < 6 || hour >= 21 ? 'night' : hour < 11 ? 'morning' : hour < 17 ? 'day' : 'evening';
+  const season = [11,0,1].includes(month) ? 'winter' : [2,3,4].includes(month) ? 'summer' : [5,6,7,8].includes(month) ? 'monsoon' : 'autumn';
   const greet = hour < 12 ? 'Good morning.' : hour < 17 ? 'Good afternoon.' : hour < 21 ? 'Good evening.' : 'Winding down for the night.';
   $('greetingTitle').textContent = greet;
-  $('greetingEyebrow').textContent = hour < 6 || hour > 21 ? 'NIGHT COMPANION' : 'YOUR PERSONAL COMPANION';
-  $('characterMode').textContent = hour < 6 || hour > 21 ? 'Night mode' : hour < 11 ? 'Fresh start' : hour < 17 ? 'Day mode' : 'Evening mode';
-  if ((hour < 6 || hour > 21) && currentAction === 'wave') setMascotAction('sleep', false);
+  $('greetingEyebrow').textContent = timeOfDay === 'night' ? 'NIGHT COMPANION' : 'YOUR PERSONAL COMPANION';
+  $('characterMode').textContent = `${timeOfDay[0].toUpperCase()+timeOfDay.slice(1)} mode · ${season[0].toUpperCase()+season.slice(1)}`;
+  window.dispatchEvent(new CustomEvent('novi:environment', { detail: { hour, timeOfDay, season, month } }));
 }
 setInterval(updateClock, 30000);
 updateClock();
 
 function setMascotAction(action, announce = true) {
   currentAction = action;
+  localStorage.setItem('novi-last-action', action);
   const room = $('mascotRoom');
   room.classList.remove('mode-wave', 'mode-walk', 'mode-run', 'mode-sit', 'mode-work', 'mode-sleep', 'mode-dance');
   room.classList.add(`mode-${action}`);
@@ -110,9 +116,33 @@ function setMascotAction(action, announce = true) {
   if (announce && action === 'sleep') speak('Good night. Rest well.');
 }
 document.querySelectorAll('.action-pill').forEach(btn => btn.addEventListener('click', () => setMascotAction(btn.dataset.action)));
-$('mascot').addEventListener('click', () => {
-  if (currentAction === 'sleep') setMascotAction('wave');
-  else { setMascotAction('wave'); speak('Hi! I’m Novi.'); }
+$('mascot').addEventListener('click', (event) => {
+  if (Date.now() < (window.noviSuppressMascotTapUntil || 0)) return;
+  // Character taps trigger reactions; they never reset the selected activity to Wave.
+  clearTimeout(mascotTapTimer);
+  mascotTapCount += 1;
+  const type = mascotTapCount === 1 ? 'smile' : mascotTapCount === 2 ? 'laugh' : 'angry';
+  window.dispatchEvent(new CustomEvent('novi:reaction', { detail: { type, taps: mascotTapCount } }));
+  const messages = {
+    smile: 'Hehe! Hi there!',
+    laugh: 'Haha! You made me laugh!',
+    angry: 'Hey! That is enough tapping! 😠'
+  };
+  $('speechText').textContent = messages[type];
+  if (type === 'smile') $('mascotMood').textContent = 'Happy to see you';
+  if (type === 'laugh') $('mascotMood').textContent = 'That tickles!';
+  if (type === 'angry') $('mascotMood').textContent = 'A little annoyed';
+  if (type === 'laugh') speak('Ha ha! That is funny!');
+  if (type === 'angry') speak('Hey! That is enough tapping!');
+  mascotTapTimer = setTimeout(() => { mascotTapCount = 0; $('mascotMood').textContent = ({wave:'Waving hello',walk:'Out for a walk',run:'On the move',sit:'Relaxing on the sofa',work:'Working at the desk',sleep:'Sleeping peacefully',dance:'Dancing'})[currentAction] || 'Ready to help'; }, 2200);
+});
+window.addEventListener('novi:action-complete', (event) => {
+  if (event.detail?.action === 'wave' && event.detail?.next === 'idle') {
+    currentAction = 'idle';
+    localStorage.setItem('novi-last-action', 'idle');
+    document.querySelectorAll('.action-pill').forEach(btn => btn.classList.remove('selected'));
+    $('mascotMood').textContent = 'Ready to help';
+  }
 });
 
 // Voice uses the device's installed speech engine. No microphone permission is requested.

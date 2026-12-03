@@ -153,3 +153,83 @@ body{background:radial-gradient(circle at 78% 0%,#855b3e 0,transparent 36%),line
 @media (prefers-reduced-motion: reduce) {
   .mascot-stage #mascot { animation: none !important; }
 }
+
+
+/* Novi 2.0 v0.1.4 — action and environment polish */
+.mascot-turntable {
+  position:relative; z-index:4; height:100%; width:100%; max-width:100%;
+  display:flex; align-items:flex-end; justify-content:center;
+  transform:perspective(900px) rotateY(var(--turn-angle, 0deg));
+  transform-style:preserve-3d; will-change:transform; touch-action:pan-y;
+  cursor:grab; transition:transform 80ms linear;
+}
+.mascot-turntable.is-rotating { cursor:grabbing; transition:none; }
+.mascot-stage #mascot { pointer-events:auto; cursor:grab; }
+.mascot-stage #mascot[data-state="wave"] { animation:novi-wave-body 850ms ease-out 1 !important; }
+.mascot-stage #mascot[data-state="run"] { animation:novi-run-travel .68s ease-in-out infinite !important; }
+.mascot-stage #mascot[data-state="work"] { animation:novi-work-type .42s ease-in-out infinite !important; }
+.mascot-stage #mascot[data-state="sit"] { animation:novi-relax-breathe 4s ease-in-out infinite !important; }
+.mascot-stage .sleep-z { display:block !important; }
+.mascot-room.mode-sleep .sleep-z { opacity:1; animation:novi-zzz-paced 4.2s ease-in-out infinite; }
+.mascot-room:not(.mode-sleep) .sleep-z { opacity:0; }
+@keyframes novi-run-travel {
+  0%,100% { transform:translate(-3px,1px) rotate(-2deg) scale(1.01,.99); }
+  25% { transform:translate(3px,-7px) rotate(2deg) scale(1.02,.98); }
+  50% { transform:translate(1px,-2px) rotate(-1deg) scale(1,.99); }
+  75% { transform:translate(-2px,-8px) rotate(2deg) scale(1.02,.98); }
+}
+@keyframes novi-work-type {
+  0%,100% { transform:translateY(0) rotate(-.25deg); }
+  25% { transform:translateY(-1.5px) rotate(.2deg); }
+  50% { transform:translateY(.7px) rotate(-.2deg); }
+  75% { transform:translateY(-1px) rotate(.25deg); }
+}
+@keyframes novi-zzz-paced {
+  0% { opacity:0; transform:translate(0,12px) scale(.76); }
+  18% { opacity:1; }
+  72% { opacity:.88; }
+  100% { opacity:0; transform:translate(18px,-36px) scale(1.14); }
+}
+.typing-hands { display:none; position:absolute; z-index:8; left:50%; bottom:29%; width:76px; height:20px; transform:translateX(-50%); pointer-events:none; }
+.typing-hands i { position:absolute; top:4px; width:18px; height:11px; border-radius:60% 55% 45% 50%; background:linear-gradient(150deg,#f4bd8c,#d98758); box-shadow:0 2px 3px #2b120b66; animation:typing-tap .22s ease-in-out infinite alternate; }
+.typing-hands i:first-child { left:12px; }
+.typing-hands i:last-child { right:12px; animation-delay:.11s; }
+.mascot-room.mode-work .typing-hands { display:block; }
+@keyframes typing-tap { from { transform:translateY(0) rotate(-5deg); } to { transform:translateY(4px) rotate(5deg); } }
+.ambient-toggle { border:1px solid #edc18d44; background:#ffffff10; color:#f4d2a7; border-radius:999px; padding:4px 8px; font-size:9px; font-weight:700; white-space:nowrap; }
+.ambient-toggle[aria-pressed="true"] { background:#f3d2a8; color:#4c2c1b; }
+.turn-hint { text-align:center; margin:0 0 7px; color:#d7b795; font-size:9px; opacity:.78; }
+/* Sunrise, sunset and night-sky visuals are local CSS; no background images are fetched. */
+.mascot-room::after { content:""; position:absolute; z-index:0; width:64px; height:64px; right:12%; top:78px; border-radius:50%; opacity:0; pointer-events:none; transition:opacity .45s, transform .45s; }
+.mascot-room.scene-morning::after,.mascot-room.scene-day::after { opacity:.76; background:radial-gradient(circle at 35% 35%,#fff4c2,#ffc76f 62%,#ed9b4f); box-shadow:0 0 42px #ffbe6a88; }
+.mascot-room.scene-evening::after { opacity:.9; transform:translateY(35px); background:radial-gradient(circle at 35% 35%,#fff0c0,#f4a456 63%,#d86f42); box-shadow:0 0 56px #f09b5e99; }
+.mascot-room.scene-night { background:radial-gradient(ellipse at 50% 42%,#51405a 0%,#33273e 46%,#1b1724 82%) !important; }
+.mascot-room.scene-night::after { opacity:.85; width:48px; height:48px; right:14%; top:62px; background:radial-gradient(circle at 35% 35%,#fff7d7,#d6c9a0 68%,#a7a0a4); box-shadow:0 0 35px #c9c3df55; }
+.mascot-room.scene-evening .room-glow { background:#f5a05c3d; }
+.mascot-room.scene-night .room-glow { background:#b4a8e51c; }
+.mascot-room.scene-night .sparkle { color:#e6e3ff; }
+/* Seasonal clothing overlays: lightweight scarf/beanie for winter, sleep cap and pajama panel at night. */
+.season-outfit { position:absolute; z-index:7; inset:0; pointer-events:none; display:none; }
+.mascot-room.season-winter:not(.scene-night) .season-outfit { display:block; }
+.winter-beanie { position:absolute; left:50%; top:8%; width:56px; height:25px; transform:translateX(-50%) rotate(-5deg); border-radius:26px 26px 8px 8px; background:linear-gradient(140deg,#c57a4f,#80442f); box-shadow:inset 0 5px #e9b080,0 3px 8px #0005; }
+.winter-beanie::after { content:""; position:absolute; left:-3px; right:-3px; bottom:-4px; height:6px; border-radius:6px; background:#f0d0ad; }
+.winter-scarf { position:absolute; left:50%; top:57%; width:70px; height:15px; transform:translateX(-50%) rotate(2deg); border-radius:9px; background:linear-gradient(90deg,#a84636,#d66f52,#a84636); box-shadow:0 3px 5px #0004; }
+.mascot-room.scene-night .season-outfit { display:block; }
+.night-cap { position:absolute; left:50%; top:7%; width:42px; height:32px; transform:translateX(-50%) rotate(-12deg); border-radius:24px 24px 5px 5px; background:linear-gradient(140deg,#7f86b7,#444a80); box-shadow:inset 0 4px #b2b7da; }
+.night-cap::after { content:""; position:absolute; width:9px; height:9px; right:-5px; top:-4px; border-radius:50%; background:#eee8d6; }
+.night-pajama { position:absolute; left:50%; top:51%; width:82px; height:52px; transform:translateX(-50%); border-radius:20px 20px 15px 15px; background:linear-gradient(135deg,#6878a4,#36456e); box-shadow:inset 0 4px #a6b6d4,0 3px 5px #0004; opacity:.0; }
+.mascot-room.scene-night .night-pajama { opacity:.92; }
+.mascot-room.scene-night.mode-sleep .night-pajama { top:63%; width:68px; height:30px; transform:translateX(-50%) rotate(-8deg); }
+.mascot-room.scene-night .winter-beanie,.mascot-room.scene-night .winter-scarf { display:none; }
+.mascot-room.scene-night .night-cap { display:block; }
+.mascot-room.scene-night .winter-beanie,.mascot-room.scene-night .winter-scarf { display:none; }
+/* Tap reactions affect the current pose and do not reset the selected action. */
+.mascot-stage.tap-smile #mascot { animation:tap-smile .55s ease-out 1 !important; }
+.mascot-stage.tap-laugh #mascot { animation:tap-laugh .55s ease-in-out 2 !important; }
+.mascot-stage.tap-angry #mascot { filter:drop-shadow(0 0 15px #f0443866) sepia(.2) saturate(1.6) hue-rotate(-18deg) !important; animation:tap-angry .28s ease-in-out 8 !important; }
+.mascot-stage.tap-angry::after { content:"! !"; position:absolute; z-index:9; top:16%; left:54%; color:#ed6452; font:900 22px Manrope; animation:anger-pop .5s ease-in-out infinite alternate; }
+@keyframes tap-smile { 0%,100%{transform:translateY(0) scale(1)} 45%{transform:translateY(-8px) scale(1.04)} }
+@keyframes tap-laugh { 0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-12px) rotate(2deg) scale(1.03)} }
+@keyframes tap-angry { 0%,100%{transform:translateX(0) rotate(0)} 25%{transform:translateX(-5px) rotate(-1.5deg)} 75%{transform:translateX(5px) rotate(1.5deg)} }
+@keyframes anger-pop { from{transform:translateY(0) scale(.9)} to{transform:translateY(-7px) scale(1.1)} }
+@media (prefers-reduced-motion: reduce) { .mascot-turntable,.typing-hands,.sleep-z,.mascot-stage #mascot { animation:none !important; transition:none !important; } }

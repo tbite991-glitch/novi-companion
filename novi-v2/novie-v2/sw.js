@@ -1,22 +1,22 @@
-const CACHE = 'novi-v2-shell-v0.1.3';
+const CACHE = 'novi-v2-shell-v0.1.4';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=0.1.3',
-  './app.js?v=0.1.2',
+  './styles.css?v=0.1.4',
+  './app.js?v=0.1.4',
   './ai-worker.js',
-  './mascot3d.js?v=0.1.3',
+  './mascot3d.js?v=0.1.4',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './assets/mascot/idle.webp?v=0.1.3',
-  './assets/mascot/wave.webp?v=0.1.3',
-  './assets/mascot/walk.webp?v=0.1.3',
-  './assets/mascot/run.webp?v=0.1.3',
-  './assets/mascot/work.webp?v=0.1.3',
-  './assets/mascot/relax.webp?v=0.1.3',
-  './assets/mascot/sleep.webp?v=0.1.3',
-  './assets/mascot/dance.webp?v=0.1.3'
+  './assets/mascot/idle.webp?v=0.1.4',
+  './assets/mascot/wave.webp?v=0.1.4',
+  './assets/mascot/walk.webp?v=0.1.4',
+  './assets/mascot/run.webp?v=0.1.4',
+  './assets/mascot/work.webp?v=0.1.4',
+  './assets/mascot/relax.webp?v=0.1.4',
+  './assets/mascot/sleep.webp?v=0.1.4',
+  './assets/mascot/dance.webp?v=0.1.4'
 ];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())
