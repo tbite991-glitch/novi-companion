@@ -38,3 +38,118 @@ body{background:radial-gradient(circle at 78% 0%,#855b3e 0,transparent 36%),line
 .nav-item.active{color:#f4c789}.nav-item.active span{background:#71472b;color:#ffe0b7}
 
 .sofa,.laptop-prop{display:none!important}
+
+/* Novi 2.0 v0.1.3 — complete rendered 3D mascot poses, replacing the broken mannequin. */
+#mascot3d { display: none !important; }
+.mascot-stage {
+  height: clamp(300px, 86vw, 360px);
+  min-height: 300px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  isolation: isolate;
+}
+.mascot-stage .mascot-backdrop {
+  z-index: 0;
+  width: 82%;
+  height: 75%;
+  bottom: 7px;
+  background: radial-gradient(ellipse at 50% 60%, #d99c604a 0%, #b9793b24 45%, transparent 76%);
+  filter: blur(12px);
+}
+.mascot-stage #mascot {
+  display: block !important;
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  height: calc(100% - 9px) !important;
+  max-width: 100% !important;
+  object-fit: contain;
+  object-position: center bottom;
+  transform-origin: 50% 92%;
+  filter: drop-shadow(0 15px 18px #170b0750);
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+.mascot-stage .mascot-shadow {
+  z-index: 1;
+  bottom: 5px;
+  width: 160px;
+  height: 17px;
+  background: #190e0b66;
+}
+.mascot-stage .sofa,
+.mascot-stage .laptop-prop,
+.mascot-stage .sleep-z {
+  display: none !important;
+}
+.mascot-stage .weather-prop { z-index: 5; }
+
+/* Gentle movement is layered on top of complete rendered character frames. */
+.mascot-stage #mascot[data-state="idle"] {
+  animation: novi-breathe 3.4s ease-in-out infinite !important;
+}
+.mascot-stage #mascot[data-state="wave"] {
+  animation: novi-wave-body 1.8s ease-in-out infinite !important;
+}
+.mascot-stage #mascot[data-state="walk"] {
+  animation: novi-walk-bob 1.08s ease-in-out infinite !important;
+}
+.mascot-stage #mascot[data-state="run"] {
+  animation: novi-run-bob .68s ease-in-out infinite !important;
+}
+.mascot-stage #mascot[data-state="sit"],
+.mascot-stage #mascot[data-state="relax"] {
+  animation: novi-relax-breathe 3.8s ease-in-out infinite !important;
+}
+.mascot-stage #mascot[data-state="work"] {
+  animation: novi-work-type 1.1s ease-in-out infinite !important;
+}
+.mascot-stage #mascot[data-state="sleep"] {
+  animation: novi-sleep-breathe 4.2s ease-in-out infinite !important;
+}
+.mascot-stage #mascot[data-state="dance"] {
+  animation: novi-dance-bounce .72s ease-in-out infinite !important;
+}
+.mascot-stage.mascot-enter #mascot { animation-fill-mode: both; }
+@keyframes novi-breathe {
+  0%,100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.012, .994); }
+}
+@keyframes novi-wave-body {
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-4px) rotate(-1deg); }
+  75% { transform: translateY(-2px) rotate(1deg); }
+}
+@keyframes novi-walk-bob {
+  0%,100% { transform: translateY(0) rotate(-.5deg); }
+  50% { transform: translateY(-5px) rotate(.5deg); }
+}
+@keyframes novi-run-bob {
+  0%,100% { transform: translateY(1px) rotate(-1deg) scale(1); }
+  50% { transform: translateY(-9px) rotate(1deg) scale(1.015, .99); }
+}
+@keyframes novi-relax-breathe {
+  0%,100% { transform: translateY(1px) scale(1); }
+  50% { transform: translateY(-2px) scale(1.008, .995); }
+}
+@keyframes novi-work-type {
+  0%,100% { transform: translateY(1px) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(.35deg); }
+}
+@keyframes novi-sleep-breathe {
+  0%,100% { transform: translateY(2px) scale(1); }
+  50% { transform: translateY(-2px) scale(1.012, .99); }
+}
+@keyframes novi-dance-bounce {
+  0%,100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-13px) rotate(1.8deg); }
+}
+@media (max-width: 380px) {
+  .mascot-stage { height: 310px; min-height: 310px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-stage #mascot { animation: none !important; }
+}
