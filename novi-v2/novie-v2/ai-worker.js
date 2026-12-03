@@ -1,29 +1,90 @@
 let engine = null;
 let ready = false;
-const MODEL_ID = 'SmolLM2-360M-Instruct-q4f16_1-MLC';
-const SYSTEM_PROMPT = `You are Novi, a friendly, concise personal assistant. Help with everyday questions and practical troubleshooting. Prefer clear numbered steps for troubleshooting. Ask a short clarifying question when needed. Do not invent facts, do not claim to access phone settings or files unless the app explicitly provides that content, and encourage checking authoritative sources for high-stakes topics. You run locally on the user's device and have no network tools.`;
+let loading = false;
+let activeModelId = '';
+let conversation = [];
+
+const DEFAULT_MODEL = 'SmolLM2-360M-Instruct-q4f16_1-MLC';
+const FALLBACK_MODEL = 'SmolLM2-360M-Instruct-q4f32_1-MLC';
+const MAX_HISTORY_MESSAGES = 12;
+const SYSTEM_PROMPT = `You are Novi, a friendly, practical personal assistant. Help with everyday questions, simple explanations, calculations and basic troubleshooting. Give clear steps, use Indian context and units when relevant, and keep answers concise. Do not invent facts, claim access to phone settings or files unless their content was explicitly provided, or present guesses as certain. For medical, legal, financial or safety-critical matters, advise checking an appropriate professional or authoritative source. You run entirely on the user's device and have no cloud tools.`;
+
+function post(type, payload = {}) { self.postMessage({ type, ...payload }); }
+function resetEngine() {
+  ready = false;
+  loading = false;
+  activeModelId = '';
+  conversation = [];
+  try { engine?.unload?.(); } catch (_) {}
+  engine = null;
+}
+
 self.onmessage = async (event) => {
   const data = event.data || {};
-  try {
-    if (data.type === 'init') {
-      if (!('gpu' in navigator)) throw new Error('WebGPU is not available in this browser.');
-      const { CreateMLCEngine } = await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.87/+esm');
-      engine = await CreateMLCEngine(data.modelId || MODEL_ID, {
-        initProgressCallback: (report) => self.postMessage({ type:'progress', text:report.text || 'Downloading model…', progress:report.progress || 0 })
+  if (data.type === 'init') {
+    if (ready && engine) { post('ready', { modelId: activeModelId, restored: true }); return; }
+    if (loading) { post('status', { text: 'Novi is already loading the local model.' }); return; }
+    loading = true;
+    ready = false;
+    try {
+      if (!('gpu' in navigator)) throw new Error('WebGPU is unavailable in this browser. Use an up-to-date Chrome browser on a compatible Android device.');
+      const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+      if (!adapter) throw new Error('No compatible WebGPU graphics adapter was found.');
+      const supportsF16 = adapter.features?.has?.('shader-f16') === true;
+      let modelId = data.modelId || DEFAULT_MODEL;
+      // Select the broader q4f32 format for a fresh install on GPUs without shader-f16.
+      // A previously installed model keeps its recorded ID so offline reload uses the same cached files.
+      if (!data.cached && modelId === DEFAULT_MODEL && !supportsF16) modelId = FALLBACK_MODEL;
+      post('status', { text: data.cached ? 'Restoring the model saved on this device…' : 'Preparing the local AI model…' });
+
+      // Load the library. The service worker caches this small JS module after the first setup.
+      const { CreateMLCEngine, prebuiltAppConfig } = await import('https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.87/+esm');
+      // Preserve the existing WebLLM Cache API backend so models already downloaded by v0.1.0/v0.1.1 are reused.
+      const appConfig = { ...prebuiltAppConfig, cacheBackend: 'cache' };
+      const nextEngine = await CreateMLCEngine(modelId, {
+        appConfig,
+        initProgressCallback: (report) => post('progress', {
+          text: report.text || (data.cached ? 'Loading saved model…' : 'Downloading model…'),
+          progress: report.progress || 0
+        })
       });
+      engine = nextEngine;
+      activeModelId = modelId;
+      conversation = [{ role: 'system', content: SYSTEM_PROMPT }];
       ready = true;
-      self.postMessage({ type:'ready' });
+      loading = false;
+      post('ready', { modelId, restored: Boolean(data.cached), backend: 'cache', shaderF16: supportsF16 });
+      return;
+    } catch (error) {
+      resetEngine();
+      post('error', { stage: 'init', message: error?.message || 'The local AI model could not be loaded.' });
       return;
     }
-    if (data.type === 'chat') {
-      if (!ready || !engine) throw new Error('The local model is not loaded.');
+  }
+
+  if (data.type === 'chat') {
+    if (!ready || !engine) { post('error', { stage: 'chat', message: 'The local model is not loaded. Tap “Load saved AI” in Model Manager.' }); return; }
+    const text = String(data.text || '').trim().slice(0, 4000);
+    if (!text) return;
+    try {
+      conversation.push({ role: 'user', content: text });
+      if (conversation.length > MAX_HISTORY_MESSAGES + 1) conversation = [conversation[0], ...conversation.slice(-(MAX_HISTORY_MESSAGES))];
       const response = await engine.chat.completions.create({
-        messages: [{role:'system',content:SYSTEM_PROMPT},{role:'user',content:String(data.text || '').slice(0,4000)}],
-        temperature:0.65, top_p:0.9, max_tokens:420
+        messages: conversation,
+        temperature: 0.55,
+        top_p: 0.9,
+        max_tokens: 320
       });
-      self.postMessage({ type:'reply', text:response.choices?.[0]?.message?.content || 'I could not produce a response.' });
+      const answer = String(response.choices?.[0]?.message?.content || '').trim() || 'I could not produce a response. Please try asking in a different way.';
+      conversation.push({ role: 'assistant', content: answer });
+      post('reply', { text: answer });
+    } catch (error) {
+      post('error', { stage: 'chat', message: error?.message || 'Novi could not generate a reply.' });
     }
-  } catch (error) {
-    self.postMessage({ type:'error', message:error?.message || 'The local AI engine failed.' });
+  }
+
+  if (data.type === 'unload') {
+    resetEngine();
+    post('unloaded');
   }
 };

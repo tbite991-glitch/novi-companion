@@ -5,6 +5,8 @@ const toastEl = $('toast');
 const DB_NAME = 'novi2-private-v1';
 const DB_VERSION = 1;
 const MODEL_ID = 'SmolLM2-360M-Instruct-q4f16_1-MLC';
+const MODEL_CACHED_KEY = 'novi-model-installed';
+const WEBLLM_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.87/+esm';
 const MODEL_LABEL = 'SmolLM2 360M · Quantised';
 let dbPromise;
 let modelWorker = null;
@@ -169,71 +171,134 @@ function localQuickAnswer(text) {
 }
 function setModelStatus(ready, text) {
   modelReady = ready;
-  $('modelChip').textContent = ready ? 'LOCAL AI READY' : 'MODEL NOT INSTALLED';
+  const cached = localStorage.getItem(MODEL_CACHED_KEY) === 'true';
+  $('modelChip').textContent = ready ? 'LOCAL AI READY' : cached ? 'MODEL SAVED ON DEVICE' : 'MODEL NOT INSTALLED';
   $('modelChip').classList.toggle('ready', ready);
   $('modelTitle').textContent = ready ? 'Novi’s offline brain is ready' : 'Novi’s offline brain';
-  $('modelDescription').textContent = ready ? 'Your chat prompts are processed on this device.' : 'Download a small model once while online. After that, chat runs on this device.';
-  $('modelInstallBtn').textContent = ready ? 'Reload AI' : 'Set up AI';
-  $('aiStatusText').textContent = text || (ready ? `${MODEL_LABEL} is loaded in memory.` : 'Not installed. Download once while online. Chat inference then runs locally.');
+  $('modelDescription').textContent = ready
+    ? 'Your chat prompts are processed on this device.'
+    : cached
+      ? 'The model is saved on this phone. Tap Load saved AI to restore it, even without internet.'
+      : 'Download a small model once while online. After that, chat runs on this device.';
+  $('modelInstallBtn').textContent = ready ? 'AI loaded' : cached ? 'Load saved AI' : 'Download AI';
+  $('modelInstallBtn').disabled = ready || modelInitPending;
+  $('aiStatusText').textContent = text || (ready
+    ? `${MODEL_LABEL} is loaded in memory.`
+    : cached
+      ? 'Model files are stored locally. Reload them offline whenever you need Novi.'
+      : 'Not installed. Download once while online. Chat inference then runs locally.');
 }
 function ensureAIWorker() {
   if (!modelWorker) {
     modelWorker = new Worker('./ai-worker.js', { type: 'module' });
     modelWorker.onmessage = event => {
       const data = event.data || {};
+      if (data.type === 'status') {
+        $('modelProgress').classList.remove('hidden');
+        $('modelProgressText').textContent = data.text || 'Preparing Novi…';
+      }
       if (data.type === 'progress') {
         $('modelProgress').classList.remove('hidden');
-        $('modelProgressText').textContent = data.text || 'Downloading model files…';
+        $('modelProgressText').textContent = data.text || 'Loading model files…';
         const p = Math.max(0, Math.min(100, Number(data.progress || 0) * 100));
-        $('modelPercent').textContent = `${Math.round(p)}%`; $('modelProgressBar').style.width = `${p}%`;
+        $('modelPercent').textContent = `${Math.round(p)}%`;
+        $('modelProgressBar').style.width = `${p}%`;
       }
       if (data.type === 'ready') {
-        modelInitPending = false; $('modelInstallBtn').disabled = false;
-        $('modelProgress').classList.add('hidden'); localStorage.setItem('novi-model-installed','true');
-        setModelStatus(true); toast('Novi’s local AI is ready on this device.');
+        modelInitPending = false;
+        localStorage.setItem(MODEL_CACHED_KEY, 'true');
+        if (data.modelId) localStorage.setItem('novi-model-id', data.modelId);
+        $('modelProgress').classList.add('hidden');
+        setModelStatus(true, `Local model ready (${data.modelId || MODEL_LABEL}). Prompts stay on this device.`);
+        toast(data.restored ? 'Novi’s saved AI has been reloaded.' : 'Novi’s local AI is ready on this device.');
       }
       if (data.type === 'reply') {
         const answer = String(data.text || 'I could not create a reply.');
-        lastAssistantText = answer; addMessage('assistant', answer); speak(answer);
+        lastAssistantText = answer;
+        addMessage('assistant', answer);
+        speak(answer);
+      }
+      if (data.type === 'unloaded') {
+        modelInitPending = false;
+        setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.');
       }
       if (data.type === 'error') {
-        modelInitPending = false; $('modelInstallBtn').disabled = false; $('modelProgress').classList.add('hidden');
-        setModelStatus(false, data.message || 'Local model could not start.'); toast(data.message || 'AI setup failed.');
+        modelInitPending = false;
+        $('modelProgress').classList.add('hidden');
+        $('modelInstallBtn').disabled = false;
+        const cached = localStorage.getItem(MODEL_CACHED_KEY) === 'true';
+        const message = data.message || 'Local AI could not start.';
+        setModelStatus(false, cached ? `${message} Your saved model files have not been erased.` : message);
+        toast(message);
       }
     };
-    modelWorker.onerror = e => { modelInitPending = false; $('modelInstallBtn').disabled = false; $('modelProgress').classList.add('hidden'); setModelStatus(false, 'The local AI worker failed to start. Check WebGPU support and available memory.'); toast('AI worker error. Please retry after closing other tabs.'); };
+    modelWorker.onerror = event => {
+      modelInitPending = false;
+      $('modelProgress').classList.add('hidden');
+      $('modelInstallBtn').disabled = false;
+      const message = event.message || 'The local AI worker failed to start. Check WebGPU support and available memory.';
+      setModelStatus(false, message);
+      toast(message);
+      modelWorker?.terminate();
+      modelWorker = null;
+    };
   }
   return modelWorker;
 }
+
 async function installLocalModel() {
   if (modelInitPending) { toast('Novi’s local model is already loading.'); return; }
   if (modelReady) { toast('Novi’s local AI is already ready.'); return; }
-  if (!navigator.onLine) { toast('Connect once to download the model. After download, chat can work offline.'); return; }
-  if (!('gpu' in navigator)) { toast('This browser does not expose WebGPU. Try current Chrome on Android 12+ with a supported GPU.'); $('modelDescription').textContent = 'WebGPU is not available in this browser/device. The model cannot run here.'; return; }
+  const cached = localStorage.getItem(MODEL_CACHED_KEY) === 'true';
+  if (!navigator.onLine && !cached) {
+    toast('Connect once to download the model. After that, Novi can reload it offline.');
+    return;
+  }
+  if (!('gpu' in navigator)) {
+    const msg = 'WebGPU is unavailable in this browser. Try current Chrome on a compatible Android device.';
+    $('modelDescription').textContent = msg;
+    $('aiStatusText').textContent = msg;
+    toast(msg);
+    return;
+  }
   try {
-    modelInitPending = true; $('modelInstallBtn').disabled = true; $('modelProgress').classList.remove('hidden');
-    $('modelProgressText').textContent = 'Checking this device’s GPU…'; $('modelProgressBar').style.width = '3%';
-    const adapter = await navigator.gpu.requestAdapter();
+    modelInitPending = true;
+    $('modelInstallBtn').disabled = true;
+    $('modelProgress').classList.remove('hidden');
+    $('modelProgressText').textContent = cached && !navigator.onLine ? 'Restoring the model saved on this phone…' : 'Checking this device’s GPU…';
+    $('modelPercent').textContent = cached ? 'Saved' : '0%';
+    $('modelProgressBar').style.width = cached ? '100%' : '3%';
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) throw new Error('No compatible GPU adapter was found.');
-    const info = adapter.info || {};
-    if (info.description) $('modelProgressText').textContent = `GPU ready: ${info.description}`;
-    $('modelProgressText').textContent = 'Downloading and preparing the on-device model. Keep Novi open; this may take a while.';
-    ensureAIWorker().postMessage({ type: 'init', modelId: MODEL_ID });
-  } catch (err) {
-    modelInitPending = false; $('modelInstallBtn').disabled = false; $('modelProgress').classList.add('hidden');
-    toast(err.message || 'Could not check GPU.');
+    // Prime the small runtime module through the service worker while online, so the worker can import it offline later.
+    if (navigator.onLine) {
+      $('modelProgressText').textContent = 'Preparing Novi’s offline AI engine…';
+      const runtimeResponse = await fetch(WEBLLM_MODULE_URL, { mode: 'cors', cache: 'force-cache' });
+      if (!runtimeResponse.ok) throw new Error('Could not prepare the local AI runtime. Check your connection and try again.');
+    }
+    const worker = ensureAIWorker();
+    worker.postMessage({ type: 'init', modelId: localStorage.getItem('novi-model-id') || MODEL_ID, cached, online: navigator.onLine });
+  } catch (error) {
+    modelInitPending = false;
+    $('modelInstallBtn').disabled = false;
+    $('modelProgress').classList.add('hidden');
+    const message = error?.message || 'Could not initialise the local AI model.';
+    setModelStatus(false, message);
+    toast(message);
   }
 }
 $('modelInstallBtn').addEventListener('click', installLocalModel);
 $('settingsModelBtn').addEventListener('click', () => go('chat'));
-$('unloadModelBtn').addEventListener('click', () => { if (modelWorker) { modelWorker.terminate(); modelWorker = null; } setModelStatus(false, 'The model is cached on this device but unloaded from memory. Reopen it when you need it.'); toast('Local AI unloaded from memory.'); });
+$('unloadModelBtn').addEventListener('click', () => { if (modelWorker) { try { modelWorker.postMessage({ type: 'unload' }); } catch (_) {} modelWorker.terminate(); modelWorker = null; } modelInitPending = false; setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.'); toast('Local AI unloaded from memory.'); });
 function sendChat(text) {
   const prompt = String(text || '').trim(); if (!prompt) return;
   addMessage('user', prompt); $('chatInput').value = '';
   if (modelReady && modelWorker) { modelWorker.postMessage({ type: 'chat', text: prompt }); return; }
   const local = localQuickAnswer(prompt);
   if (local) { lastAssistantText = local; addMessage('assistant', local); speak(local); return; }
-  const fallback = 'I can still answer basic date, time, privacy and QR questions offline. I’m running in basic offline mode right now, so I can answer a few built-in questions but can’t generate a full reply yet. Open Model Manager, download the on-device AI once while online, and then I can answer everyday questions locally without sending your prompts to a server.';
+  const fallback = localStorage.getItem(MODEL_CACHED_KEY) === 'true'
+    ? 'My AI model is saved on this phone but is not loaded into memory yet. Open Model Manager and tap “Load saved AI”. You can do this without internet.'
+    : 'I can answer a few built-in questions right now. To generate fuller answers offline, open Model Manager and download the local AI once while connected to the internet.';
   lastAssistantText = fallback; addMessage('assistant', fallback);
 }
 $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
@@ -436,7 +501,7 @@ async function startup() {
   updateConnection();
   try { await openDB(); await updateFileCount(); await renderFileResults(''); await renderQrHistory(); } catch(err) { toast('Local storage is unavailable in this browser.'); }
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('PWA worker registration failed',err));
-  if (localStorage.getItem('novi-model-installed') === 'true') { setModelStatus(false, 'Model files were previously downloaded to this browser. Tap Set up AI to reload them into memory; no second download should be needed if the browser cache remains.'); $('modelDescription').textContent='Model files saved on this device. Tap Set up AI to load them for offline chat.'; }
+  if (localStorage.getItem(MODEL_CACHED_KEY) === 'true') { setModelStatus(false, 'Model files were previously downloaded to this phone. Tap Load saved AI to restore them; this works offline as long as browser storage has not been cleared.'); }
   const hash=location.hash.replace('#',''); if (['chat','files','qr','tools','more'].includes(hash)) go(hash);
   // Browsers may block speech before a gesture; the Test voice setting remains available.
   setTimeout(()=>{try{speak('Hi! I’m Novi.');}catch{}},900);
