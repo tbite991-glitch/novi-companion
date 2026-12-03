@@ -4,9 +4,9 @@ This is a separate application folder. It does not replace or modify the origina
 
 ## Live PWA path
 
-After uploading this folder to `novi-v2/` in the existing GitHub Pages repository:
+This PWA lives at `novi-v2/novie-v2/` in the existing GitHub Pages repository:
 
-`https://tbite991-glitch.github.io/novi-companion/novi-v2/`
+`https://tbite991-glitch.github.io/novi-companion/novi-v2/novie-v2/`
 
 ## Features in this starter build
 
@@ -14,22 +14,22 @@ After uploading this folder to `novi-v2/` in the existing GitHub Pages repositor
 - Responsive home, chat, file finder, QR centre, tools and settings screens.
 - Local document index: filename matches first, then extracted content from files selected by the user. PDF and DOCX extraction are attempted locally; text, Markdown, CSV, JSON, XML and logs are supported directly.
 - QR camera scan (camera is requested only after the user taps Start camera), image scan fallback, link preview/confirmation, QR generator and local scan history.
-- Offline chat engine through WebLLM using `SmolLM2-360M-Instruct-q4f32_1-MLC` (small starter model). The model is downloaded separately while online; inference is on-device with WebGPU and no cloud AI API.
+- Offline chat engine through WebLLM using `SmolLM2-360M-Instruct-q4f16_1-MLC` (small starter model). The model is downloaded separately while online; inference is on-device with WebGPU and no cloud AI API.
 - Local TTS through voices installed on Android. Novi prefers a boy-sounding English voice when one is available; the exact voice depends on the device's installed speech packs.
 - Local date/time, manually selected city and optional weather refresh. Weather uses a free Open-Meteo endpoint when the user requests a refresh; the last reading is cached for offline use. No GPS permission is requested.
 - PWA shell caching for repeat/offline opening after the first successful visit.
 
 ## Important platform constraints
 
-1. **The PWA character is a pre-rendered 3D image with animated presentation modes, not a rigged real-time 3D human model.** True joint-level walking, running, sitting and hand gestures require a rigged GLB model with animation clips. The current release keeps the supplied boy identity and gives the UI working presentation states while the rigged model is a later asset upgrade.
-2. **Local AI requires WebGPU.** Chrome on Android 12+ with supported Qualcomm/ARM GPUs has WebGPU support from Chrome 121, but each phone/browser must pass the runtime GPU check. The model needs a one-time download (approximately 580 MB of estimated VRAM for the q4f32 variant; the model download itself is larger and should be checked on the device) and sufficient RAM/graphics memory. See Chrome's WebGPU overview and WebLLM's model records.
+1. **The PWA character is a pre-rendered 3D image animated as a 3D plane, not a rigged real-time 3D human model. Current motion modes move and tilt the complete character; they do not yet animate individual limbs.** True joint-level walking, running, sitting and hand gestures require a rigged GLB model with animation clips. The current release keeps the supplied boy identity and gives the UI working presentation states while the rigged model is a later asset upgrade.
+2. **Local AI requires WebGPU.** Chrome on Android 12+ with supported Qualcomm/ARM GPUs has WebGPU support from Chrome 121, but each phone/browser must pass the runtime GPU check. The model needs a one-time download (substantial storage and graphics memory; check the browser progress and available device storage before starting) and sufficient RAM/graphics memory. See Chrome's WebGPU overview and WebLLM's model records.
 3. **Document access is user-selected.** Novi does not walk the phone's storage, upload files or request broad storage permissions. Search is limited to selected files and the local text index. If browser file-handle permissions expire, select the original file again to open it.
 4. **QR scanning needs camera permission only when started.** No microphone, contacts, SMS, call-log or location permissions are requested by the PWA.
 5. Weather cannot be refreshed with no internet. In offline mode Novi displays the last locally saved weather reading or says it is unavailable.
 
 ## First run
 
-1. Deploy this folder under `/novi-v2/` on GitHub Pages and open it in current Chrome on Android.
+1. Preserve the `novi-v2/novie-v2/` folder path in GitHub and open the published URL in current Chrome on Android.
 2. Install the PWA from Chrome's menu.
 3. Open Ask Novi → Set up AI while online. Wait for the one-time model download to finish. Then turn off internet and test a short prompt.
 4. Open Find a file and select only the documents you want Novi to search.
@@ -37,13 +37,13 @@ After uploading this folder to `novi-v2/` in the existing GitHub Pages repositor
 
 ## Android companion
 
-The root-level `android-companion/` project is a small native overlay launcher. It asks for Android's special **Display over other apps** permission only after the user taps Enable floating bubble. The overlay quick menu launches the same PWA URLs in Chrome, so browser-side IndexedDB and the downloaded WebLLM model remain in the same Chrome origin/storage.
+The `novi-v2/android-companion/` project is a small native overlay launcher. It asks for Android's special **Display over other apps** permission only after the user taps Enable floating bubble. The overlay quick menu launches the same PWA URLs in Chrome, so browser-side IndexedDB and the downloaded WebLLM model remain in the same Chrome origin/storage.
 
 The companion does not request camera, microphone, contacts, SMS, call log or location access. Android requires an ongoing foreground-service notification while the overlay is running. Android 14/15 foreground-service and overlay restrictions still apply; the user starts the service from the visible companion app.
 
 ## Build the APK without Python or Termux
 
-The repository-level GitHub Actions workflow `.github/workflows/novi2-android.yml` builds a debug APK when changes are pushed under `android-companion/` or when manually started. Download the `novi2-debug-apk` artifact from the completed workflow run. This source ZIP contains the Android project; the APK is generated by GitHub Actions, not by GitHub Pages.
+The repository-level GitHub Actions workflow `.github/workflows/novi2-android.yml` builds a debug APK when changes are pushed under `novi-v2/android-companion/` or when manually started. Download the `novi2-debug-apk` artifact from the completed workflow run. This source ZIP contains the Android project; the APK is generated by GitHub Actions, not by GitHub Pages.
 
 ## Privacy controls
 

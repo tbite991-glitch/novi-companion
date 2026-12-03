@@ -22,18 +22,7 @@ try {
   const character = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
   character.position.set(0, -0.10, 0); character.renderOrder = 2; scene.add(character);
 
-  // A small rounded 3D hand/forearm accent gives the wave mode a visible gesture
-  // while preserving the exact face, glasses, outfit and body in the reference art.
-  const skin = new THREE.MeshStandardMaterial({ color: 0xf1b18a, roughness: 0.55 });
-  const shirt = new THREE.MeshStandardMaterial({ color: 0x56372d, roughness: 0.8 });
-  const waveArm = new THREE.Group();
-  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.44, 5, 10), skin);
-  arm.position.set(0, 0.27, 0.08); arm.rotation.z = -0.38; waveArm.add(arm);
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 14), skin);
-  hand.position.set(0.14, 0.56, 0.08); waveArm.add(hand);
-  const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), skin);
-  thumb.position.set(0.02, 0.51, 0.16); waveArm.add(thumb);
-  waveArm.position.set(0.58, -0.12, 0.14); waveArm.visible = true; scene.add(waveArm);
+  // Avoid detached pseudo-limbs; preserve the supplied character silhouette.
 
   // Seasonal wardrobe overlays are simple 3D meshes placed over the rendered mascot.
   const wardrobe = new THREE.Group(); scene.add(wardrobe);
@@ -73,6 +62,14 @@ try {
   sleepyEyes.visible = false;
 
   let action = 'wave', start = performance.now();
+  const room = document.getElementById('mascotRoom');
+  const readRoomAction = () => {
+    const cls = [...room.classList].find(c => c.startsWith('mode-'));
+    if (cls) { action = cls.slice(5); start = performance.now(); }
+    sleepyEyes.visible = action === 'sleep';
+  };
+  readRoomAction();
+  new MutationObserver(readRoomAction).observe(room, { attributes: true, attributeFilter: ['class'] });
   const resize = () => {
     const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
     renderer.setSize(w, h, false);
@@ -82,10 +79,10 @@ try {
     const fit = Math.min(1, frustumW / (width + 0.12)); character.scale.setScalar(fit);
   };
   new ResizeObserver(resize).observe(stage); resize();
-  window.addEventListener('novi:action', e => { action = e.detail?.action || 'wave'; start = performance.now(); waveArm.visible = action === 'wave'; sleepyEyes.visible = action === 'sleep'; });
+  window.addEventListener('novi:action', e => { action = e.detail?.action || 'wave'; start = performance.now(); sleepyEyes.visible = action === 'sleep'; });
   window.addEventListener('novi:weather', e => { const mode=e.detail?.mode; wardrobe.visible=mode==='cold'; shades.visible=mode==='hot'; });
   const roomMode = [...document.getElementById('mascotRoom').classList].find(c => c.startsWith('mode-'))?.slice(5);
-  if (roomMode) { action=roomMode; waveArm.visible=action==='wave'; sleepyEyes.visible=action==='sleep'; }
+  if (roomMode) { action=roomMode; sleepyEyes.visible=action==='sleep'; }
   try { const saved=JSON.parse(localStorage.getItem('novi-weather')||'{}'); wardrobe.visible=Number(saved.temperature)<18; shades.visible=Number(saved.temperature)>31; } catch {}
   function render(now) {
     requestAnimationFrame(render);
@@ -93,14 +90,13 @@ try {
     character.position.x = 0; character.position.y = -0.10; character.position.z = 0;
     character.rotation.set(0, 0, 0);
     character.scale.setScalar(Math.min(1, (stage.clientWidth / stage.clientHeight) * 4.3 / (width + 0.1)));
-    waveArm.visible = action === 'wave';
-    if (action === 'walk') { character.position.x = Math.sin(t * 4.2) * 0.18; character.position.y += Math.abs(Math.sin(t * 8.4)) * 0.09; character.rotation.z = Math.sin(t * 4.2) * 0.025; }
-    else if (action === 'run') { character.position.x = Math.sin(t * 8.2) * 0.30; character.position.y += Math.abs(Math.sin(t * 16.4)) * 0.16; character.rotation.z = Math.sin(t * 8.2) * 0.045; }
-    else if (action === 'wave') { character.position.y += Math.sin(t * 3.4) * 0.035; waveArm.rotation.z = Math.sin(t * 7.2) * 0.38; }
-    else if (action === 'sit') { character.position.y = -0.20; character.rotation.x = -0.035; character.scale.multiplyScalar(0.91); }
-    else if (action === 'work') { character.position.y = -0.18; character.scale.multiplyScalar(0.92); character.rotation.x = -0.02; }
-    else if (action === 'sleep') { character.position.y = -0.16 + Math.sin(t * 1.8) * 0.025; character.rotation.z = Math.sin(t * 1.8) * 0.012; }
-    else if (action === 'dance') { character.position.y += Math.abs(Math.sin(t * 6)) * 0.10; character.rotation.z = Math.sin(t * 6) * 0.10; character.rotation.y = Math.sin(t * 3) * 0.13; }
+    if (action === 'walk') { character.position.x = Math.sin(t * 2.7) * 0.30; character.position.y += Math.abs(Math.sin(t * 5.4)) * 0.14; character.rotation.z = Math.sin(t * 2.7) * 0.065; character.rotation.y = Math.sin(t * 2.7) * 0.08; }
+    else if (action === 'run') { character.position.x = Math.sin(t * 5.4) * 0.42; character.position.y += Math.abs(Math.sin(t * 10.8)) * 0.23; character.rotation.z = Math.sin(t * 5.4) * 0.095; character.rotation.y = Math.sin(t * 5.4) * 0.12; }
+    else if (action === 'wave') { character.position.y += Math.sin(t * 3.4) * 0.07; character.rotation.z = Math.sin(t * 3.4) * 0.025; }
+    else if (action === 'sit') { character.position.y = -0.34; character.rotation.x = -0.06; character.scale.multiplyScalar(0.88); }
+    else if (action === 'work') { character.position.y = -0.28 + Math.sin(t * 2.2) * 0.018; character.scale.multiplyScalar(0.89); character.rotation.x = -0.045; }
+    else if (action === 'sleep') { character.position.y = -0.18 + Math.sin(t * 1.3) * 0.045; character.rotation.z = Math.sin(t * 1.3) * 0.022; }
+    else if (action === 'dance') { character.position.y += Math.abs(Math.sin(t * 4.8)) * 0.18; character.rotation.z = Math.sin(t * 4.8) * 0.14; character.rotation.y = Math.sin(t * 2.4) * 0.18; }
     renderer.render(scene, camera);
   }
   fallback.style.display = 'none';

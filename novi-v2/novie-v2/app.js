@@ -4,11 +4,12 @@ const navItems = [...document.querySelectorAll('.nav-item')];
 const toastEl = $('toast');
 const DB_NAME = 'novi2-private-v1';
 const DB_VERSION = 1;
-const MODEL_ID = 'SmolLM2-360M-Instruct-q4f32_1-MLC';
+const MODEL_ID = 'SmolLM2-360M-Instruct-q4f16_1-MLC';
 const MODEL_LABEL = 'SmolLM2 360M · Quantised';
 let dbPromise;
 let modelWorker = null;
 let modelReady = false;
+let modelInitPending = false;
 let lastAssistantText = '';
 let cameraStream = null;
 let scanLoop = 0;
@@ -187,33 +188,41 @@ function ensureAIWorker() {
         $('modelPercent').textContent = `${Math.round(p)}%`; $('modelProgressBar').style.width = `${p}%`;
       }
       if (data.type === 'ready') {
-        $('modelProgress').classList.add('hidden'); localStorage.setItem('novi-model-installed','true'); setModelStatus(true); toast('Novi’s local AI is ready.');
+        modelInitPending = false; $('modelInstallBtn').disabled = false;
+        $('modelProgress').classList.add('hidden'); localStorage.setItem('novi-model-installed','true');
+        setModelStatus(true); toast('Novi’s local AI is ready on this device.');
       }
       if (data.type === 'reply') {
         const answer = String(data.text || 'I could not create a reply.');
         lastAssistantText = answer; addMessage('assistant', answer); speak(answer);
       }
       if (data.type === 'error') {
-        $('modelProgress').classList.add('hidden'); setModelStatus(false, data.message || 'Local model could not start.'); toast(data.message || 'AI setup failed.');
+        modelInitPending = false; $('modelInstallBtn').disabled = false; $('modelProgress').classList.add('hidden');
+        setModelStatus(false, data.message || 'Local model could not start.'); toast(data.message || 'AI setup failed.');
       }
     };
-    modelWorker.onerror = e => { setModelStatus(false, 'The local AI worker failed to start. Check WebGPU support and browser memory.'); toast('AI worker error.'); };
+    modelWorker.onerror = e => { modelInitPending = false; $('modelInstallBtn').disabled = false; $('modelProgress').classList.add('hidden'); setModelStatus(false, 'The local AI worker failed to start. Check WebGPU support and available memory.'); toast('AI worker error. Please retry after closing other tabs.'); };
   }
   return modelWorker;
 }
 async function installLocalModel() {
+  if (modelInitPending) { toast('Novi’s local model is already loading.'); return; }
+  if (modelReady) { toast('Novi’s local AI is already ready.'); return; }
   if (!navigator.onLine) { toast('Connect once to download the model. After download, chat can work offline.'); return; }
   if (!('gpu' in navigator)) { toast('This browser does not expose WebGPU. Try current Chrome on Android 12+ with a supported GPU.'); $('modelDescription').textContent = 'WebGPU is not available in this browser/device. The model cannot run here.'; return; }
   try {
-    $('modelInstallBtn').disabled = true; $('modelProgress').classList.remove('hidden');
+    modelInitPending = true; $('modelInstallBtn').disabled = true; $('modelProgress').classList.remove('hidden');
     $('modelProgressText').textContent = 'Checking this device’s GPU…'; $('modelProgressBar').style.width = '3%';
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error('No compatible GPU adapter was found.');
     const info = adapter.info || {};
     if (info.description) $('modelProgressText').textContent = `GPU ready: ${info.description}`;
+    $('modelProgressText').textContent = 'Downloading and preparing the on-device model. Keep Novi open; this may take a while.';
     ensureAIWorker().postMessage({ type: 'init', modelId: MODEL_ID });
-  } catch (err) { $('modelProgress').classList.add('hidden'); toast(err.message || 'Could not check GPU.'); }
-  finally { $('modelInstallBtn').disabled = false; }
+  } catch (err) {
+    modelInitPending = false; $('modelInstallBtn').disabled = false; $('modelProgress').classList.add('hidden');
+    toast(err.message || 'Could not check GPU.');
+  }
 }
 $('modelInstallBtn').addEventListener('click', installLocalModel);
 $('settingsModelBtn').addEventListener('click', () => go('chat'));
@@ -224,7 +233,7 @@ function sendChat(text) {
   if (modelReady && modelWorker) { modelWorker.postMessage({ type: 'chat', text: prompt }); return; }
   const local = localQuickAnswer(prompt);
   if (local) { lastAssistantText = local; addMessage('assistant', local); speak(local); return; }
-  const fallback = 'I can still answer basic date, time, privacy and QR questions offline. For free-form answers, install the small on-device AI model above. It downloads once while online; prompts are then processed locally, without a cloud API.';
+  const fallback = 'I can still answer basic date, time, privacy and QR questions offline. I’m running in basic offline mode right now, so I can answer a few built-in questions but can’t generate a full reply yet. Open Model Manager, download the on-device AI once while online, and then I can answer everyday questions locally without sending your prompts to a server.';
   lastAssistantText = fallback; addMessage('assistant', fallback);
 }
 $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
