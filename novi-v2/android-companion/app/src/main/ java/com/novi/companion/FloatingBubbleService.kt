@@ -26,7 +26,7 @@ class FloatingBubbleService : Service() {
         const val ACTION_STOP = "com.novi.companion.STOP"
         private const val CHANNEL_ID = "novi_overlay"
         private const val NOTIFICATION_ID = 2102
-        private const val PWA = "https://tbite991-glitch.github.io/novi-companion/novi-v2/"
+        private const val PWA = "https://tbite991-glitch.github.io/novi-companion/novi-v2/novie-v2/"
     }
 
     private lateinit var windowManager: WindowManager

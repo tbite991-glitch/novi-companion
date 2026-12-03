@@ -66,7 +66,7 @@ class MainActivity : Activity() {
     }
 
     private fun openNovi(section: String) {
-        val url = "https://tbite991-glitch.github.io/novi-companion/novi-v2/#$section"
+        val url = "https://tbite991-glitch.github.io/novi-companion/novi-v2/novie-v2/#$section"
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
 }
