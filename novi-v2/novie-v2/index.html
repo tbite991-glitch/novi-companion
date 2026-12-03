@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#142b25">
+  <meta name="description" content="Novi 2.0 — your private, offline-first AI companion.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Novi 2.0 — Your personal companion</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+      <a class="brand" href="#home" aria-label="Novi home"><span class="brand-mark">n</span><span>Novi <b>2.0</b></span></a>
+      <div class="top-actions"><span class="connection" id="connectionState"><i></i> Offline ready</span><button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button></div>
+    </header>
+
+    <main id="mainContent">
+      <section class="page active" id="homePage" data-page="home">
+        <div class="home-grid">
+          <div class="greeting-block">
+            <p class="eyebrow" id="greetingEyebrow">YOUR LITTLE COMPANION</p>
+            <h1 id="greetingTitle">Good day, Saurabh.</h1>
+            <p class="subhead">I'm here when you need a hand.</p>
+          </div>
+          <div class="date-weather-row">
+            <div class="date-card"><span class="card-kicker">TODAY</span><strong id="dateText">Thursday, 3 December</strong><small id="timeText">4:08 PM</small></div>
+            <div class="weather-card"><span class="weather-icon" id="weatherIcon">☀</span><div><strong id="weatherTemp">Weather not updated</strong><small id="weatherLine">Tap to check — no location access</small></div><button class="tiny-btn" id="weatherRefresh" aria-label="Update weather">↻</button></div>
+          </div>
+        </div>
+
+        <section class="mascot-room" id="mascotRoom" aria-label="Novi character">
+          <div class="room-glow"></div><div class="speech-card" id="speechCard"><span class="speech-dot"></span><span id="speechText">Hi! I'm Novi. What shall we do today?</span></div>
+          <div class="mascot-stage" id="mascotStage">
+            <div class="mascot-backdrop"></div>
+            <canvas id="mascot3d" aria-hidden="true"></canvas>
+            <div class="sofa" aria-hidden="true"><span class="sofa-cushion"></span><span class="sofa-arm"></span></div>
+            <div class="mascot-shadow"></div>
+            <img class="mascot" id="mascot" src="./assets/mascot-idle.webp" alt="Novi, a friendly 3D cartoon boy with brown hair and round glasses" draggable="false">
+            <div class="mascot-prop laptop-prop" id="laptopProp" aria-hidden="true"><div class="laptop-screen"><span>✦</span></div><div class="laptop-base"></div><div class="desk-top"></div><div class="desk-leg"></div></div>
+            <div class="weather-prop" id="weatherProp" aria-hidden="true"></div>
+            <div class="sleep-z" id="sleepZ" aria-hidden="true">Zzz</div>
+            <div class="sparkle sparkle-one">✦</div><div class="sparkle sparkle-two">✧</div>
+          </div>
+          <div class="mascot-caption"><span class="mood-dot"></span><span id="mascotMood">Ready to help</span><span class="caption-sep">·</span><span id="characterMode">Everyday mode</span></div>
+          <div class="action-row" id="actionRow">
+            <button data-action="wave" class="action-pill selected"><span>👋</span> Wave</button>
+            <button data-action="walk" class="action-pill"><span>🚶</span> Walk</button>
+            <button data-action="run" class="action-pill"><span>🏃</span> Run</button>
+            <button data-action="sit" class="action-pill"><span>🛋</span> Relax</button>
+            <button data-action="work" class="action-pill"><span>💻</span> Work</button>
+            <button data-action="sleep" class="action-pill"><span>🌙</span> Sleep</button>
+          </div>
+        </section>
+
+        <div class="section-heading"><div><p class="eyebrow">YOUR SPACE</p><h2>What do you need?</h2></div><button class="text-btn" data-go="tools">All tools ↗</button></div>
+        <div class="quick-grid">
+          <button class="quick-card chat-card" data-go="chat"><span class="quick-icon">✧</span><b>Ask Novi</b><small>Everyday help & ideas</small><span class="card-arrow">↗</span></button>
+          <button class="quick-card files-card" data-go="files"><span class="quick-icon">▤</span><b>Find a file</b><small>Search selected documents</small><span class="card-arrow">↗</span></button>
+          <button class="quick-card qr-card" data-go="qr"><span class="quick-icon">▦</span><b>Scan QR</b><small>Scan links safely</small><span class="card-arrow">↗</span></button>
+          <button class="quick-card tools-card" data-go="tools"><span class="quick-icon">⌘</span><b>Quick tools</b><small>Calculator & converters</small><span class="card-arrow">↗</span></button>
+        </div>
+        <div class="privacy-strip"><span class="privacy-lock">◈</span><div><b>Your space stays on this device.</b><small>Selected files, notes and conversations are stored locally. No cloud AI API.</small></div><span class="privacy-check">✓</span></div>
+      </section>
+
+      <section class="page" id="chatPage" data-page="chat">
+        <div class="page-heading"><button class="back-btn" data-go="home">←</button><div><p class="eyebrow">LOCAL AI COMPANION</p><h1>Ask Novi</h1><p class="page-sub">Everyday questions, simple troubleshooting and ideas.</p></div></div>
+        <div class="model-card" id="modelCard"><div class="model-info"><span class="model-chip" id="modelChip">MODEL NOT INSTALLED</span><b id="modelTitle">Novi's offline brain</b><small id="modelDescription">Download a small model once while online. After that, chat runs on this device.</small></div><button class="primary-btn" id="modelInstallBtn">Set up AI</button></div>
+        <div class="model-progress hidden" id="modelProgress"><div class="progress-head"><span id="modelProgressText">Preparing model…</span><b id="modelPercent">0%</b></div><div class="progress-track"><i id="modelProgressBar"></i></div></div>
+        <div class="chat-tools"><button class="suggestion" data-prompt="Explain this in simple words: ">Explain simply</button><button class="suggestion" data-prompt="Give me a short troubleshooting checklist for: ">Troubleshoot</button><button class="suggestion" data-prompt="Help me plan these steps: ">Plan steps</button></div>
+        <div class="chat-log" id="chatLog" aria-live="polite"><div class="message novi-message"><div class="mini-avatar">n</div><div class="message-body"><span class="message-author">Novi</span><p>Hi! I'm here. I can help with everyday questions and straightforward troubleshooting. For private answers, the small on-device model needs to be installed first.</p><small>Local companion</small></div></div></div>
+        <form class="chat-composer" id="chatForm"><textarea id="chatInput" rows="1" placeholder="Ask Novi anything…" aria-label="Message Novi"></textarea><button type="button" class="voice-btn" id="readLastBtn" title="Read the last reply aloud">◖))</button><button class="send-btn" id="sendChatBtn" type="submit" aria-label="Send">↑</button></form>
+        <p class="fineprint">Novi's local model can make mistakes. Verify important medical, legal, financial or safety decisions.</p>
+      </section>
+
+      <section class="page" id="filesPage" data-page="files">
+        <div class="page-heading"><button class="back-btn" data-go="home">←</button><div><p class="eyebrow">ON-DEVICE DOCUMENT FINDER</p><h1>Find a file</h1><p class="page-sub">Search by filename first, then by words inside files you select.</p></div></div>
+        <div class="privacy-note"><span>🔒</span><div><b>Private by design</b><small>Novi never scans your whole phone. Only files you select are indexed, and their extracted text stays in this browser.</small></div></div>
+        <div class="file-picker-row"><button class="primary-btn" id="pickFilesBtn">＋ Select documents</button><input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.md,.csv,.json,.xml,.html,.log" hidden><span id="indexedCount">No files selected</span></div>
+        <div class="search-wrap"><span>⌕</span><input id="fileSearch" placeholder="Try “resume”, “Oracle”, “salary”…" autocomplete="off"><button id="clearFileSearch" aria-label="Clear search">×</button></div>
+        <div class="search-mode"><span>Search order</span><b>01 Filename</b><i>then</i><b>02 File content</b></div>
+        <div class="file-results" id="fileResults"><div class="empty-state"><span>▤</span><b>Your document shelf is empty</b><p>Select a few files to let Novi build a private, searchable index.</p></div></div>
+        <div class="storage-row"><span>Local index storage</span><b id="storageSize">0 KB</b><button class="text-btn danger-text" id="clearFileIndex">Clear index</button></div>
+      </section>
+
+      <section class="page" id="qrPage" data-page="qr">
+        <div class="page-heading"><button class="back-btn" data-go="home">←</button><div><p class="eyebrow">CAMERA & QR TOOLS</p><h1>QR Centre</h1><p class="page-sub">Scan, preview and create QR codes safely.</p></div></div>
+        <div class="qr-tabs"><button class="tab active" data-qr-tab="scan">Scan code</button><button class="tab" data-qr-tab="make">Generate</button><button class="tab" data-qr-tab="history">History</button></div>
+        <div class="qr-pane active" id="qrScanPane"><div class="camera-box" id="cameraBox"><video id="qrVideo" playsinline muted></video><div class="camera-overlay"><span></span><span></span><span></span><span></span></div><div class="camera-empty" id="cameraEmpty"><div class="camera-icon">▦</div><b>Ready to scan</b><small>Camera access is requested only when you tap Start camera.</small></div></div><div class="qr-actions"><button class="primary-btn" id="startCameraBtn">Start camera</button><button class="secondary-btn" id="stopCameraBtn" disabled>Stop</button><label class="secondary-btn file-image-label" for="qrImageInput">Scan an image</label><input type="file" id="qrImageInput" accept="image/*" hidden></div><div class="qr-result hidden" id="qrResult"><p class="eyebrow">QR CONTENT DETECTED</p><strong id="qrResultText"></strong><div class="result-actions"><button class="primary-btn" id="openQrLink">Open link</button><button class="secondary-btn" id="copyQrText">Copy</button></div><small id="qrSafetyText">Check the address before opening.</small></div></div>
+        <div class="qr-pane" id="qrMakePane"><div class="panel-card"><label for="qrText">Text or website address</label><textarea id="qrText" rows="3" placeholder="https://example.com"></textarea><button class="primary-btn full-btn" id="generateQrBtn">Generate QR</button><div class="qr-output" id="qrOutput"><small>Your QR code will appear here.</small></div><button class="secondary-btn full-btn" id="downloadQrBtn" disabled>Save QR image</button></div></div>
+        <div class="qr-pane" id="qrHistoryPane"><div class="file-results" id="qrHistoryList"><div class="empty-state"><span>◷</span><b>No scans yet</b><p>Scanned content is saved on this device only.</p></div></div></div>
+      </section>
+
+      <section class="page" id="toolsPage" data-page="tools">
+        <div class="page-heading"><button class="back-btn" data-go="home">←</button><div><p class="eyebrow">SMALL EVERYDAY HELPERS</p><h1>Quick tools</h1><p class="page-sub">Fast utilities. No account or paid API required.</p></div></div>
+        <div class="tool-grid"><button class="tool-card" data-tool="calc"><span>＋</span><b>Calculator</b><small>Basic & scientific</small></button><button class="tool-card" data-tool="convert"><span>↔</span><b>Converter</b><small>Length, weight, temperature</small></button><button class="tool-card" data-tool="translate"><span>文</span><b>English ↔ Hindi</b><small>Phrase helper</small></button><button class="tool-card" data-tool="notes"><span>▤</span><b>Quick note</b><small>Save locally</small></button><button class="tool-card" data-tool="timer"><span>◷</span><b>Timer</b><small>Simple countdown</small></button><button class="tool-card" data-tool="qrmake"><span>▦</span><b>QR maker</b><small>Share a link or text</small></button></div>
+        <div class="tool-panel hidden" id="calcPanel"><div class="tool-panel-head"><h2>Calculator</h2><button class="close-tool" data-close-tool>×</button></div><input class="calc-display" id="calcDisplay" value="0" readonly><div class="calc-keys" id="calcKeys"></div></div>
+        <div class="tool-panel hidden" id="convertPanel"><div class="tool-panel-head"><h2>Unit converter</h2><button class="close-tool" data-close-tool>×</button></div><div class="convert-row"><input id="convertValue" type="number" value="1"><select id="convertType"><option value="km-mi">Kilometres → miles</option><option value="mi-km">Miles → kilometres</option><option value="kg-lb">Kilograms → pounds</option><option value="lb-kg">Pounds → kilograms</option><option value="cm-ft">Centimetres → feet</option><option value="c-f">Celsius → Fahrenheit</option></select></div><div class="convert-result" id="convertResult">1 km = 0.6214 mi</div></div>
+        <div class="tool-panel hidden" id="translatePanel"><div class="tool-panel-head"><h2>English ↔ Hindi</h2><button class="close-tool" data-close-tool>×</button></div><textarea id="translateInput" placeholder="Type a short phrase…"></textarea><div class="translate-row"><button class="secondary-btn" id="toHindiBtn">English → Hindi</button><button class="secondary-btn" id="toEnglishBtn">Hindi → English</button></div><p class="fineprint">Offline phrasebook mode includes common phrases. Free-form translation requires the local AI model.</p><div id="translateOutput" class="convert-result"></div></div>
+        <div class="tool-panel hidden" id="notesPanel"><div class="tool-panel-head"><h2>Quick note</h2><button class="close-tool" data-close-tool>×</button></div><textarea id="quickNote" placeholder="Write a thought to keep…"></textarea><button class="primary-btn full-btn" id="saveQuickNote">Save note</button><div id="quickNoteStatus" class="fineprint"></div></div>
+        <div class="tool-panel hidden" id="timerPanel"><div class="tool-panel-head"><h2>Timer</h2><button class="close-tool" data-close-tool>×</button></div><div class="timer-display" id="timerDisplay">05:00</div><div class="convert-row"><input type="number" min="1" max="180" id="timerMinutes" value="5"><button class="primary-btn" id="startTimerBtn">Start</button><button class="secondary-btn" id="stopTimerBtn">Reset</button></div></div>
+      </section>
+
+      <section class="page" id="morePage" data-page="more">
+        <div class="page-heading"><button class="back-btn" data-go="home">←</button><div><p class="eyebrow">PERSONAL SETTINGS</p><h1>Your Novi</h1><p class="page-sub">Your preferences stay on this device.</p></div></div>
+        <div class="settings-card"><h2>Voice</h2><p>Choose an English voice installed on your phone. A boy-sounding voice depends on your Android text-to-speech voice pack.</p><select id="voiceSelect" class="wide-select"></select><button class="secondary-btn" id="testVoiceBtn">Test voice</button></div>
+        <div class="settings-card"><h2>Local AI model</h2><p id="aiStatusText">Not installed. Download once while online. Chat inference then runs locally.</p><button class="primary-btn" id="settingsModelBtn">Model manager</button><button class="secondary-btn" id="unloadModelBtn">Unload model from memory</button></div>
+        <div class="settings-card"><h2>Weather & location</h2><p>Novi uses a manually selected city. No GPS permission is requested. Weather refresh is optional and requires internet; the last reading is cached for offline use.</p><label for="citySelect">City</label><select id="citySelect" class="wide-select"><option value="Nagpur,21.1458,79.0882">Nagpur</option><option value="Pune,18.5204,73.8567">Pune</option><option value="Mumbai,19.0760,72.8777">Mumbai</option><option value="Bengaluru,12.9716,77.5946">Bengaluru</option><option value="Delhi,28.6139,77.2090">Delhi</option></select><button class="secondary-btn" id="weatherSettingsBtn">Update weather</button></div>
+        <div class="settings-card"><h2>Privacy & local data</h2><ul class="privacy-list"><li>No cloud AI API or ad tracking.</li><li>Documents are indexed only after you select them.</li><li>Camera starts only when you choose Scan.</li><li>No GPS, contacts, SMS, call logs or microphone permission is requested by this PWA.</li></ul><button class="secondary-btn" id="exportDataBtn">Export local data</button><button class="danger-btn" id="clearAllDataBtn">Erase Novi data from this browser</button></div>
+        <p class="build-note">Novi 2.0 · PWA build 0.1.0 · Offline-first</p>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" data-go="home"><span>⌂</span><small>Home</small></button><button class="nav-item" data-go="chat"><span>✧</span><small>Ask</small></button><button class="nav-item" data-go="files"><span>▤</span><small>Files</small></button><button class="nav-item" data-go="qr"><span>▦</span><small>Scan</small></button><button class="nav-item" data-go="tools"><span>⌘</span><small>Tools</small></button></nav>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+  <script src="./mascot3d.js" type="module"></script>
+  <script src="./app.js" type="module"></script>
+</body>
+</html>
