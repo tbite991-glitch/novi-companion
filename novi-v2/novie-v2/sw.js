@@ -1,47 +1,49 @@
-const CACHE = 'novi-v2-shell-v0.1.4';
+const CACHE = 'novi-v2-shell-v0.1.5';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=0.1.4',
-  './app.js?v=0.1.4',
+  './styles.css?v=0.1.5',
+  './app.js?v=0.1.5',
   './ai-worker.js',
-  './mascot3d.js?v=0.1.4',
+  './mascot3d.js?v=0.1.5',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './assets/mascot/idle.webp?v=0.1.4',
-  './assets/mascot/wave.webp?v=0.1.4',
-  './assets/mascot/walk.webp?v=0.1.4',
-  './assets/mascot/run.webp?v=0.1.4',
-  './assets/mascot/work.webp?v=0.1.4',
-  './assets/mascot/relax.webp?v=0.1.4',
-  './assets/mascot/sleep.webp?v=0.1.4',
-  './assets/mascot/dance.webp?v=0.1.4'
+  './assets/mascot/idle.webp?v=0.1.5',
+  './assets/mascot/wave.webp?v=0.1.5',
+  './assets/mascot/wave-02.webp?v=0.1.5',
+  './assets/mascot/wave-03.webp?v=0.1.5',
+  './assets/mascot/wave-04.webp?v=0.1.5',
+  './assets/mascot/walk.webp?v=0.1.5',
+  './assets/mascot/run.webp?v=0.1.5',
+  './assets/mascot/work.webp?v=0.1.5',
+  './assets/mascot/relax.webp?v=0.1.5',
+  './assets/mascot/relax-room.webp?v=0.1.5',
+  './assets/mascot/sleep.webp?v=0.1.5',
+  './assets/mascot/dance.webp?v=0.1.5',
+  './assets/mascot/angry.webp?v=0.1.5',
+  ...Array.from({length:8}, (_,i)=>`./assets/mascot/turntable/view-${String(i).padStart(2,'0')}.webp?v=0.1.5`)
 ];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())
 ));
 self.addEventListener('activate', event => event.waitUntil(
-  caches.keys()
-    .then(keys => Promise.all(keys
-      .filter(key => key.startsWith('novi-v2-shell-') && key !== CACHE)
-      .map(key => caches.delete(key))))
-    .then(() => self.clients.claim())
+  caches.keys().then(keys => Promise.all(
+    keys.filter(key => key.startsWith('novi-v2-shell-') && key !== CACHE).map(key => caches.delete(key))
+  )).then(() => self.clients.claim())
 ));
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    event.respondWith(
-      caches.match(req).then(hit => hit || fetch(req).then(res => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then(cache => cache.put(req, copy));
-        }
-        return res;
-      }).catch(() => caches.match('./index.html')))
-    );
+    event.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then(cache => cache.put(req, copy));
+      }
+      return res;
+    }).catch(() => caches.match('./index.html'))));
     return;
   }
   if (url.hostname.endsWith('jsdelivr.net') || url.hostname.endsWith('cdnjs.cloudflare.com')) {

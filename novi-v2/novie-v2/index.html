@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.1.4">
+  <link rel="stylesheet" href="./styles.css?v=0.1.5">
   <title>Novi 2.0 — Your personal companion</title>
 </head>
 <body>
@@ -37,26 +37,24 @@
           <div class="room-glow"></div><div class="speech-card" id="speechCard"><span class="speech-dot"></span><span id="speechText">Hi! I'm Novi. What shall we do today?</span></div>
           <div class="mascot-stage" id="mascotStage">
             <div class="mascot-backdrop"></div>
-            <canvas id="mascot3d" aria-hidden="true"></canvas>
+            <img class="relax-scene" id="relaxScene" src="./assets/mascot/relax-room.webp?v=0.1.5" alt="" aria-hidden="true">
             <div class="sofa" aria-hidden="true"><span class="sofa-cushion"></span><span class="sofa-arm"></span></div>
             <div class="mascot-shadow"></div>
             <div class="mascot-turntable" id="mascotTurntable" aria-label="Drag horizontally to rotate Novi">
               <img class="mascot" id="mascot" src="./assets/mascot/idle.webp" alt="Novi, a friendly 3D cartoon boy with brown hair and round glasses" draggable="false">
             </div>
             <div class="typing-hands" id="typingHands" aria-hidden="true"><i></i><i></i></div>
-            <div class="season-outfit" id="seasonOutfit" aria-hidden="true"><i class="winter-beanie"></i><i class="winter-scarf"></i><i class="night-cap"></i><i class="night-pajama"></i></div>
             <div class="mascot-prop laptop-prop" id="laptopProp" aria-hidden="true"><div class="laptop-screen"><span>✦</span></div><div class="laptop-base"></div><div class="desk-top"></div><div class="desk-leg"></div></div>
-            <div class="weather-prop" id="weatherProp" aria-hidden="true"></div>
             <div class="sleep-z" id="sleepZ" aria-hidden="true">Zzz</div>
             <div class="sparkle sparkle-one">✦</div><div class="sparkle sparkle-two">✧</div>
           </div>
           <div class="mascot-caption"><span class="mood-dot"></span><span id="mascotMood">Ready to help</span><span class="caption-sep">·</span><span id="characterMode">Everyday mode</span><button class="ambient-toggle" id="ambientToggle" type="button" aria-pressed="false">♫ Rest music off</button></div>
-          <p class="turn-hint" id="turnHint">Drag Novi left or right to turn him around</p>
+          <p class="turn-hint" id="turnHint">Drag to view Novi from the front, sides and back</p>
           <div class="action-row" id="actionRow">
-            <button data-action="wave" class="action-pill selected"><span>👋</span> Wave</button>
+            <button data-action="wave" class="action-pill"><span>👋</span> Wave</button>
             <button data-action="walk" class="action-pill"><span>🚶</span> Walk</button>
             <button data-action="run" class="action-pill"><span>🏃</span> Run</button>
-            <button data-action="sit" class="action-pill"><span>🛋</span> Relax</button>
+            <button data-action="sit" class="action-pill selected"><span>🛋</span> Relax</button>
             <button data-action="work" class="action-pill"><span>💻</span> Work</button>
             <button data-action="sleep" class="action-pill"><span>🌙</span> Sleep</button>
           </div>
@@ -116,14 +114,14 @@
         <div class="settings-card"><h2>Local AI model</h2><p id="aiStatusText">Not installed. Download once while online. Chat inference then runs locally.</p><button class="primary-btn" id="settingsModelBtn">Model manager</button><button class="secondary-btn" id="unloadModelBtn">Unload model from memory</button></div>
         <div class="settings-card"><h2>Weather & location</h2><p>Novi uses a manually selected city. No GPS permission is requested. Weather refresh is optional and requires internet; the last reading is cached for offline use.</p><label for="citySelect">City</label><select id="citySelect" class="wide-select"><option value="Nagpur,21.1458,79.0882">Nagpur</option><option value="Pune,18.5204,73.8567">Pune</option><option value="Mumbai,19.0760,72.8777">Mumbai</option><option value="Bengaluru,12.9716,77.5946">Bengaluru</option><option value="Delhi,28.6139,77.2090">Delhi</option></select><button class="secondary-btn" id="weatherSettingsBtn">Update weather</button></div>
         <div class="settings-card"><h2>Privacy & local data</h2><ul class="privacy-list"><li>No cloud AI API or ad tracking.</li><li>Documents are indexed only after you select them.</li><li>Camera starts only when you choose Scan.</li><li>No GPS, contacts, SMS, call logs or microphone permission is requested by this PWA.</li></ul><button class="secondary-btn" id="exportDataBtn">Export local data</button><button class="danger-btn" id="clearAllDataBtn">Erase Novi data from this browser</button></div>
-        <p class="build-note">Novi 2.0 · PWA build 0.1.4 · Offline-first</p>
+        <p class="build-note">Novi 2.0 · PWA build 0.1.5 · Offline-first</p>
       </section>
     </main>
 
     <nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" data-go="home"><span>⌂</span><small>Home</small></button><button class="nav-item" data-go="chat"><span>✧</span><small>Ask</small></button><button class="nav-item" data-go="files"><span>▤</span><small>Files</small></button><button class="nav-item" data-go="qr"><span>▦</span><small>Scan</small></button><button class="nav-item" data-go="tools"><span>⌘</span><small>Tools</small></button></nav>
     <div class="toast" id="toast" role="status"></div>
   </div>
-  <script src="./mascot3d.js?v=0.1.4" type="module"></script>
-  <script src="./app.js?v=0.1.4" type="module"></script>
+  <script src="./mascot3d.js?v=0.1.5" type="module"></script>
+  <script src="./app.js?v=0.1.5" type="module"></script>
 </body>
 </html>

@@ -17,9 +17,10 @@ let cameraStream = null;
 let scanLoop = 0;
 let activeTool = '';
 let selectedQrResult = '';
-let currentAction = localStorage.getItem('novi-last-action') || 'idle';
+let currentAction = localStorage.getItem('novi-last-action') || 'sit';
 let mascotTapCount = 0;
 let mascotTapTimer = 0;
+let mascotReactionTimer = 0;
 let qrDetector = null;
 let jsQRFn = null;
 let qrcodeLoaded = false;
@@ -89,10 +90,10 @@ function updateClock() {
   $('timeText').textContent = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' }).format(now);
   const hour = now.getHours();
   const month = now.getMonth();
-  document.body.classList.toggle('night-mode', hour < 6 || hour >= 21);
-  const timeOfDay = hour < 6 || hour >= 21 ? 'night' : hour < 11 ? 'morning' : hour < 17 ? 'day' : 'evening';
+  document.body.classList.toggle('night-mode', hour < 6 || hour >= 20);
+  const timeOfDay = hour < 6 || hour >= 20 ? 'night' : hour < 11 ? 'morning' : hour < 17 ? 'day' : 'evening';
   const season = [11,0,1].includes(month) ? 'winter' : [2,3,4].includes(month) ? 'summer' : [5,6,7,8].includes(month) ? 'monsoon' : 'autumn';
-  const greet = hour < 12 ? 'Good morning.' : hour < 17 ? 'Good afternoon.' : hour < 21 ? 'Good evening.' : 'Winding down for the night.';
+  const greet = hour < 12 ? 'Good morning.' : hour < 17 ? 'Good afternoon.' : hour < 22 ? 'Good evening.' : 'Winding down for the night.';
   $('greetingTitle').textContent = greet;
   $('greetingEyebrow').textContent = timeOfDay === 'night' ? 'NIGHT COMPANION' : 'YOUR PERSONAL COMPANION';
   $('characterMode').textContent = `${timeOfDay[0].toUpperCase()+timeOfDay.slice(1)} mode · ${season[0].toUpperCase()+season.slice(1)}`;
@@ -103,30 +104,35 @@ updateClock();
 
 function setMascotAction(action, announce = true) {
   currentAction = action;
+  clearTimeout(mascotReactionTimer);
+  $('mascotRoom').classList.remove('reaction-visible');
+  window.dispatchEvent(new CustomEvent('novi:reaction-clear'));
   localStorage.setItem('novi-last-action', action);
   const room = $('mascotRoom');
   room.classList.remove('mode-wave', 'mode-walk', 'mode-run', 'mode-sit', 'mode-work', 'mode-sleep', 'mode-dance');
   room.classList.add(`mode-${action}`);
   window.dispatchEvent(new CustomEvent('novi:action', { detail: { action } }));
   document.querySelectorAll('.action-pill').forEach(btn => btn.classList.toggle('selected', btn.dataset.action === action));
-  const labels = { wave: 'Waving hello', walk: 'Out for a walk', run: 'On the move', sit: 'Relaxing on the sofa', work: 'Working at the desk', sleep: 'Sleeping peacefully', dance: 'Dancing' };
+  const labels = { wave: 'Waving hello', walk: 'Out for a walk', run: 'On the move', sit: 'Relaxing with a warm drink', work: 'Working at the desk', sleep: 'Sleeping peacefully', dance: 'Dancing' };
   $('mascotMood').textContent = labels[action] || 'Ready to help';
   $('speechText').textContent = ({ wave: 'Hi! I’m Novi. What shall we do today?', walk: 'A little walk keeps the ideas moving.', run: 'Let’s go! I’m full of energy.', sit: 'Taking a small, comfy break.', work: 'I’m focused and ready to help.', sleep: 'Shhh… I’m having a cosy little nap.' })[action] || 'I’m here with you.';
   if (announce && action === 'wave') speak('Hi! I’m Novi.');
   if (announce && action === 'sleep') speak('Good night. Rest well.');
 }
 document.querySelectorAll('.action-pill').forEach(btn => btn.addEventListener('click', () => setMascotAction(btn.dataset.action)));
-$('mascot').addEventListener('click', (event) => {
+setMascotAction(currentAction, false);
+$('mascotStage').addEventListener('click', (event) => {
   if (Date.now() < (window.noviSuppressMascotTapUntil || 0)) return;
-  // Character taps trigger reactions; they never reset the selected activity to Wave.
   clearTimeout(mascotTapTimer);
+  clearTimeout(mascotReactionTimer);
   mascotTapCount += 1;
   const type = mascotTapCount === 1 ? 'smile' : mascotTapCount === 2 ? 'laugh' : 'angry';
   window.dispatchEvent(new CustomEvent('novi:reaction', { detail: { type, taps: mascotTapCount } }));
+  $('mascotRoom').classList.add('reaction-visible');
   const messages = {
     smile: 'Hehe! Hi there!',
     laugh: 'Haha! You made me laugh!',
-    angry: 'Hey! That is enough tapping! 😠'
+    angry: 'Hey! That is enough tapping!'
   };
   $('speechText').textContent = messages[type];
   if (type === 'smile') $('mascotMood').textContent = 'Happy to see you';
@@ -134,7 +140,14 @@ $('mascot').addEventListener('click', (event) => {
   if (type === 'angry') $('mascotMood').textContent = 'A little annoyed';
   if (type === 'laugh') speak('Ha ha! That is funny!');
   if (type === 'angry') speak('Hey! That is enough tapping!');
-  mascotTapTimer = setTimeout(() => { mascotTapCount = 0; $('mascotMood').textContent = ({wave:'Waving hello',walk:'Out for a walk',run:'On the move',sit:'Relaxing on the sofa',work:'Working at the desk',sleep:'Sleeping peacefully',dance:'Dancing'})[currentAction] || 'Ready to help'; }, 2200);
+  const reactionDuration = type === 'angry' ? 5000 : type === 'laugh' ? 1650 : 1050;
+  mascotReactionTimer = setTimeout(() => {
+    $('mascotRoom').classList.remove('reaction-visible');
+    window.dispatchEvent(new CustomEvent('novi:reaction-clear'));
+    $('mascotMood').textContent = ({wave:'Waving hello',walk:'Out for a walk',run:'On the move',sit:'Relaxing with a warm drink',work:'Working at the desk',sleep:'Sleeping peacefully',dance:'Dancing'})[currentAction] || 'Ready to help';
+    $('speechText').textContent = ({wave:'Hi! I’m Novi. What shall we do today?',walk:'A little walk keeps the ideas moving.',run:'Let’s go! I’m full of energy.',sit:'Taking a small, comfy break.',work:'I’m focused and ready to help.',sleep:'Shhh… I’m having a cosy little nap.'})[currentAction] || 'I’m here with you.';
+  }, reactionDuration);
+  mascotTapTimer = setTimeout(() => { mascotTapCount = 0; }, 4000);
 });
 window.addEventListener('novi:action-complete', (event) => {
   if (event.detail?.action === 'wave' && event.detail?.next === 'idle') {
@@ -519,7 +532,7 @@ async function updateWeather() {
     const reading={city,temperature:data.current.temperature_2m,feels:data.current.apparent_temperature,code:data.current.weather_code,updatedAt:Date.now()};localStorage.setItem('novi-weather',JSON.stringify(reading));showWeather(reading,false);
   }catch(err){if(cache.temperature!==undefined)showWeather(cache,true);else{$('weatherTemp').textContent='Weather unavailable';$('weatherLine').textContent='Try again when online';}}
 }
-function showWeather(w,stale){const t=Math.round(w.temperature);const icon=t<16?'❄':t>31?'☀':'☁';$('weatherIcon').textContent=icon;$('weatherTemp').textContent=`${t}°C · ${w.city}`;$('weatherLine').textContent=`Feels ${Math.round(w.feels)}° · ${stale?'last saved reading':'updated just now'}`;$('mascotRoom').classList.toggle('weather-cold',t<18);$('mascotRoom').classList.toggle('weather-warm',t>31);$('weatherProp').className='weather-prop '+(t<18?'cold':t>31?'warm':'');$('weatherProp').textContent='';window.dispatchEvent(new CustomEvent('novi:weather',{detail:{mode:t<18?'cold':t>31?'hot':'mild',temperature:t}}));}
+function showWeather(w,stale){const t=Math.round(w.temperature);const icon=t<16?'❄':t>31?'☀':'☁';$('weatherIcon').textContent=icon;$('weatherTemp').textContent=`${t}°C · ${w.city}`;$('weatherLine').textContent=`Feels ${Math.round(w.feels)}° · ${stale?'last saved reading':'updated just now'}`;$('mascotRoom').classList.toggle('weather-cold',t<18);$('mascotRoom').classList.toggle('weather-warm',t>31);window.dispatchEvent(new CustomEvent('novi:weather',{detail:{mode:t<18?'cold':t>31?'hot':'mild',temperature:t}}));}
 $('weatherRefresh').addEventListener('click',updateWeather);$('weatherSettingsBtn').addEventListener('click',updateWeather);$('citySelect').addEventListener('change',()=>{localStorage.setItem('novi-city',$('citySelect').value);});
 const savedCity=localStorage.getItem('novi-city');if(savedCity&&[...$('citySelect').options].some(o=>o.value===savedCity))$('citySelect').value=savedCity;
 const cachedWeather=JSON.parse(localStorage.getItem('novi-weather')||'{}');if(cachedWeather.temperature!==undefined)showWeather(cachedWeather,!navigator.onLine);

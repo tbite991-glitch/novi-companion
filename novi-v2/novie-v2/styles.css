@@ -233,3 +233,104 @@ body{background:radial-gradient(circle at 78% 0%,#855b3e 0,transparent 36%),line
 @keyframes tap-angry { 0%,100%{transform:translateX(0) rotate(0)} 25%{transform:translateX(-5px) rotate(-1.5deg)} 75%{transform:translateX(5px) rotate(1.5deg)} }
 @keyframes anger-pop { from{transform:translateY(0) scale(.9)} to{transform:translateY(-7px) scale(1.1)} }
 @media (prefers-reduced-motion: reduce) { .mascot-turntable,.typing-hands,.sleep-z,.mascot-stage #mascot { animation:none !important; transition:none !important; } }
+
+
+/* Novi 2.0 v0.1.5 — visual cleanup, true multi-angle turntable and night scene */
+.mascot-room::after { display:none !important; content:none !important; }
+.mascot-stage { height:300px !important; min-height:300px; overflow:hidden; }
+.mascot-stage .relax-scene {
+  display:none; position:absolute; inset:0; z-index:2; width:100%; height:100%;
+  object-fit:cover; object-position:center 46%; border-radius:18px;
+  opacity:0; transition:opacity .28s ease, filter .35s ease;
+}
+.mascot-room.mode-sit .mascot-stage .relax-scene,
+.mascot-room.mode-relax .mascot-stage .relax-scene { display:block; opacity:1; }
+.mascot-room.mode-sit .mascot-stage #mascot,
+.mascot-room.mode-relax .mascot-stage #mascot { opacity:0; }
+.mascot-room.mode-sit .mascot-shadow,
+.mascot-room.mode-relax .mascot-shadow,
+.mascot-room.mode-sit .sofa,
+.mascot-room.mode-relax .sofa,
+.mascot-room.mode-sit .laptop-prop,
+.mascot-room.mode-relax .laptop-prop { opacity:0 !important; }
+.mascot-room.mode-sit .mascot-stage .relax-scene,
+.mascot-room.mode-relax .mascot-stage .relax-scene { filter:brightness(1) saturate(1); }
+.mascot-room.scene-night {
+  background:linear-gradient(160deg,#111827 0%,#172033 48%,#090f1a 100%) !important;
+  border-color:#8794bd3b !important;
+}
+.mascot-room.scene-night:before {
+  background:linear-gradient(180deg,#0b132455,#101a35aa 56%,#080f1cbb) !important;
+}
+.mascot-room.scene-night .mascot-stage .relax-scene {
+  filter:brightness(.42) saturate(.68) hue-rotate(10deg) contrast(1.06) !important;
+}
+.mascot-room.scene-night .room-glow { opacity:.32; background:#7b8fcf22 !important; }
+.mascot-room.scene-night .sparkle { color:#d7d8ef; }
+.mascot-room.scene-evening {
+  background:radial-gradient(ellipse at 50% 38%,#845339 0%,#513323 60%,#291911 100%);
+}
+.mascot-room.scene-evening .mascot-stage .relax-scene { filter:brightness(.92) saturate(1.04); }
+body.night-mode {
+  background:radial-gradient(circle at 78% 0%,#28334a 0,transparent 34%),linear-gradient(160deg,#111827,#171923 58%,#0b101b) !important;
+}
+body.night-mode .topbar { background:#111927ef !important; border-bottom-color:#8d9ab333; }
+body.night-mode .bottom-nav { background:#101827f5 !important; border-top-color:#8993b333; }
+body.night-mode .mascot-room { border-color:#7d8fb344 !important; }
+.mascot-turntable {
+  position:absolute !important; inset:0 !important; z-index:5 !important;
+  height:100% !important; width:100% !important; max-width:100% !important;
+  display:flex !important; align-items:flex-end !important; justify-content:center !important;
+  transform:none !important; transform-style:flat !important; perspective:none !important;
+  will-change:auto !important; touch-action:pan-y; cursor:grab; transition:none !important;
+}
+.mascot-turntable.is-rotating { cursor:grabbing; }
+.mascot-stage .mascot {
+  height:285px !important; width:auto !important; max-width:88% !important;
+  object-fit:contain; object-position:bottom center; opacity:1;
+  transform:none; transition:opacity .15s ease;
+}
+.mascot-room.mode-sit:not(.turned):not(.reaction-visible) .mascot-stage .mascot,
+.mascot-room.mode-relax:not(.turned):not(.reaction-visible) .mascot-stage .mascot { opacity:0 !important; }
+.mascot-room.turned .mascot-stage .relax-scene { opacity:0 !important; }
+.mascot-room.turned .mascot-stage .mascot { opacity:1 !important; }
+.mascot-room.reaction-visible .mascot-stage .relax-scene { opacity:.10 !important; }
+.mascot-room.reaction-visible .mascot-stage .mascot { opacity:1 !important; }
+.mascot-room:not(.mode-sleep) .sleep-z { display:none !important; opacity:0 !important; animation:none !important; }
+.mascot-room.mode-sleep .sleep-z { display:block !important; opacity:1; animation:novi-zzz-paced 4.2s ease-in-out infinite; }
+.mascot-room.mode-sleep .mascot-stage .relax-scene { display:none !important; }
+.mascot-room.mode-sleep .mascot-stage .mascot { opacity:1 !important; }
+.mascot-stage.tap-smile #mascot { animation:tap-smile .62s ease-out 1 !important; }
+.mascot-stage.tap-laugh #mascot { animation:tap-laugh .54s ease-in-out 2 !important; }
+.mascot-stage.tap-angry #mascot {
+  animation:tap-angry .28s ease-in-out 8 !important;
+  filter:drop-shadow(0 0 16px #f04438a8) saturate(1.18) !important;
+}
+.mascot-room[data-reaction="angry"] {
+  box-shadow:inset 0 0 0 2px #d85345,0 0 28px #c7473d35,var(--shadow) !important;
+}
+.mascot-room[data-reaction="angry"] .room-glow { background:#df54432b !important; }
+.mascot-room.mode-work .typing-hands {
+  left:51%; bottom:24%; width:86px; z-index:8; transform:translateX(-50%);
+}
+.mascot-room.mode-work .typing-hands i { animation-duration:.18s; }
+.mascot-room.mode-sit .ambient-toggle,
+.mascot-room.mode-sleep .ambient-toggle { display:inline-flex; }
+.turn-hint { margin-top:2px; color:#e0c2a2; }
+@keyframes novi-zzz-paced {
+  0% { opacity:0; transform:translate(0,8px) scale(.82); }
+  18% { opacity:1; }
+  72% { opacity:.92; }
+  100% { opacity:0; transform:translate(18px,-32px) scale(1.12); }
+}
+@keyframes tap-smile { 0%,100%{transform:translateY(0) scale(1)} 45%{transform:translateY(-8px) scale(1.04)} }
+@keyframes tap-laugh { 0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-12px) rotate(2deg) scale(1.04)} }
+@keyframes tap-angry { 0%,100%{transform:translateX(0) rotate(0)} 25%{transform:translateX(-5px) rotate(-1.5deg)} 75%{transform:translateX(5px) rotate(1.5deg)} }
+@media (min-width:620px) {
+  .mascot-stage { height:360px !important; }
+  .mascot-stage .mascot { height:335px !important; }
+}
+@media (max-width:380px) {
+  .mascot-stage { height:280px !important; min-height:280px; }
+  .mascot-stage .mascot { height:260px !important; }
+}
