@@ -11,7 +11,11 @@ const MODEL_LABEL = 'SmolLM2 360M · Quantised';
 let dbPromise;
 let modelWorker = null;
 let chatPending = false;
-function setChatPending(value) { chatPending = value; document.getElementById('sendChatBtn').disabled = value; }
+let chatWatchdog = 0;
+function setChatPending(value) {
+  clearTimeout(chatWatchdog); chatPending=value; document.getElementById('sendChatBtn').disabled=value;
+  if(value) chatWatchdog=setTimeout(()=>{ modelWorker?.terminate(); modelWorker=null; setChatPending(false); modelInitPending=false; setModelStatus(false,'AI response timed out. Load saved AI to retry.'); addMessage('assistant','The local AI took too long. Please reload the saved model and retry.'); },180000);
+}
 let modelReady = false;
 let modelInitPending = false;
 let lastAssistantText = '';
@@ -488,7 +492,7 @@ async function scanImageFile(file) {
   if (!file) return;
   try {
     let value='';
-    if ('BarcodeDetector' in window) { const detector=new BarcodeDetector({formats:['qr_code']});const bmp=await createImageBitmap(file);const hits=await detector.detect(bmp);value=hits[0]?.rawValue||''; }
+    if ('BarcodeDetector' in window) { const detector=new BarcodeDetector({formats:['qr_code']});const bmp=await createImageBitmap(file);try { const hits=await detector.detect(bmp);value=hits[0]?.rawValue||''; } finally { bmp.close(); } }
     if (!value) { const img=new Image();img.src=URL.createObjectURL(file);await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);const qr=await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','jsQR');const d=ctx.getImageData(0,0,c.width,c.height);value=qr(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'})?.data||'';URL.revokeObjectURL(img.src); }
     if(value)handleQrResult(value);else toast('No QR code found in that image.');
   }catch(err){toast(err.message||'Could not read this QR image.');}
@@ -552,7 +556,7 @@ async function startup() {
   updateConnection();
   try { await openDB(); await updateFileCount(); await renderFileResults(''); await renderQrHistory(); } catch(err) { toast('Local storage is unavailable in this browser.'); }
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('PWA worker registration failed',err));
-  if (localStorage.getItem(MODEL_CACHED_KEY) === 'true') { setModelStatus(false, 'Model files were previously downloaded to this phone. Tap Load saved AI to restore them; this works offline as long as browser storage has not been cleared.'); }
+  if (localStorage.getItem(MODEL_CACHED_KEY) === 'true') { setModelStatus(false, 'Model files were previously downloaded to this phone. Tap Load saved AI to restore them; this works offline as long as browser storage has not been cleared.'); if(localStorage.getItem('novi-auto-load-ai') !== 'off') void installLocalModel(); }
   const hash=location.hash.replace('#',''); if (['chat','files','qr','tools','more'].includes(hash)) go(hash);
   // Browsers may block speech before a gesture; the Test voice setting remains available.
   setTimeout(()=>{try{speak('Hi! I’m Novi.');}catch{}},900);

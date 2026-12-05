@@ -2,6 +2,7 @@ let engine = null;
 let ready = false;
 let loading = false;
 let generating = false;
+let epoch = 0;
 let activeModelId = '';
 let conversation = [];
 
@@ -12,6 +13,7 @@ const SYSTEM_PROMPT = `You are Novi, a friendly, practical personal assistant. H
 
 function post(type, payload = {}) { self.postMessage({ type, ...payload }); }
 function resetEngine() {
+  epoch++; generating = false;
   ready = false;
   loading = false;
   activeModelId = '';
@@ -26,6 +28,7 @@ self.onmessage = async (event) => {
     if (ready && engine) { post('ready', { modelId: activeModelId, restored: true }); return; }
     if (loading) { post('status', { text: 'Novi is already loading the local model.' }); return; }
     loading = true;
+    const lifetime = ++epoch;
     ready = false;
     try {
       if (!('gpu' in navigator)) throw new Error('WebGPU is unavailable in this browser. Use an up-to-date Chrome browser on a compatible Android device.');
@@ -49,6 +52,7 @@ self.onmessage = async (event) => {
           progress: report.progress || 0
         })
       });
+      if (lifetime !== epoch) { await nextEngine.unload?.(); return; }
       engine = nextEngine;
       activeModelId = modelId;
       conversation = [{ role: 'system', content: SYSTEM_PROMPT }];
@@ -57,6 +61,7 @@ self.onmessage = async (event) => {
       post('ready', { modelId, restored: Boolean(data.cached), backend: 'cache', shaderF16: supportsF16 });
       return;
     } catch (error) {
+      if (lifetime !== epoch) return;
       resetEngine();
       post('error', { stage: 'init', message: error?.message || 'The local AI model could not be loaded.' });
       return;
@@ -69,6 +74,7 @@ self.onmessage = async (event) => {
     if (!text) return;
     if (generating) { post('error', { stage:'busy', message:'Novi is already answering.' }); return; }
     generating = true;
+    const lifetime = epoch;
     const previous = conversation;
     try {
       const pending = [previous[0], ...previous.slice(1).slice(-(MAX_HISTORY_MESSAGES - 2)), {role:'user',content:text}];
@@ -78,12 +84,13 @@ self.onmessage = async (event) => {
         top_p: 0.9,
         max_tokens: 320
       });
+      if (lifetime !== epoch) return;
       const answer = String(response.choices?.[0]?.message?.content || '').trim() || 'I could not produce a response. Please try asking in a different way.';
       conversation = [...pending, { role: 'assistant', content: answer }];
       post('reply', { text: answer });
     } catch (error) {
-      post('error', { stage: 'chat', message: error?.message || 'Novi could not generate a reply.' });
-    } finally { generating = false; }
+      if (lifetime === epoch) post('error', { stage: 'chat', message: error?.message || 'Novi could not generate a reply.' });
+    } finally { if (lifetime === epoch) generating = false; }
   }
 
   if (data.type === 'unload') {

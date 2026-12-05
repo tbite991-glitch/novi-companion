@@ -95,7 +95,10 @@ class FloatingBubbleService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (downX - event.rawX).toInt(); val dy = (event.rawY - downY).toInt()
                     if (kotlin.math.abs(dx) + kotlin.math.abs(dy) > dp(5)) moved = true
-                    bubbleParams.x = (startX + dx).coerceAtLeast(0); bubbleParams.y = (startY + dy).coerceAtLeast(0)
+                    val metrics = resources.displayMetrics
+                    bubbleParams.x = (startX + dx).coerceIn(0, (metrics.widthPixels - bubbleParams.width).coerceAtLeast(0))
+                    bubbleParams.y = (startY + dy).coerceIn(0, (metrics.heightPixels - bubbleParams.height).coerceAtLeast(0))
+                    if (moved) hideMenu()
                     windowManager.updateViewLayout(image, bubbleParams); true
                 }
                 MotionEvent.ACTION_UP -> { if (!moved) toggleMenu(); true }
@@ -125,6 +128,11 @@ class FloatingBubbleService : Service() {
         menuParams = WindowManager.LayoutParams(dp(210), WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.END; x = bubbleParams.x + dp(4); y = bubbleParams.y + dp(82) }
+        val metrics = resources.displayMetrics
+        menuParams.width = menuParams.width.coerceAtMost(metrics.widthPixels)
+        root.measure(View.MeasureSpec.makeMeasureSpec(menuParams.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(metrics.heightPixels, View.MeasureSpec.AT_MOST))
+        menuParams.x = menuParams.x.coerceIn(0, (metrics.widthPixels - menuParams.width).coerceAtLeast(0))
+        menuParams.y = menuParams.y.coerceIn(0, (metrics.heightPixels - root.measuredHeight).coerceAtLeast(0))
         windowManager.addView(root, menuParams)
     }
 

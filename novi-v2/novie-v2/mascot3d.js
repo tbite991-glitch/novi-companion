@@ -143,7 +143,7 @@
     try {
       if (!ambientContext) ambientContext = new Ctx();
       await ambientContext.resume();
-      if (ambientTimer) return;
+      if (ambientTimer || document.hidden || !ambientEnabled || !['sit','sleep'].includes(currentAction)) return;
       const phrase = [174.61, 220, 261.63, 220, 196, 246.94, 293.66, 246.94];
       let note = 0;
       const tick = () => {
@@ -165,7 +165,7 @@
 
   function updateAmbient(action) {
     if (action !== 'sit' && action !== 'sleep') stopAmbient();
-    else if (ambientEnabled) startAmbient();
+    else if (ambientEnabled && !document.hidden) startAmbient();
   }
 
   if (ambientToggle) {
@@ -182,8 +182,11 @@
     });
   }
 
+  document.addEventListener('visibilitychange', () => document.hidden ? stopAmbient() : updateAmbient(currentAction));
+
   // Real view switching while dragging: eight pre-rendered viewpoints, no rotateY squeeze.
   turntable.addEventListener('pointerdown', event => {
+    if (stage.dataset.renderer === '3d') return;
     pointerStart = { x: event.clientX, y: event.clientY, angle: turnAngle, id: event.pointerId };
     pointerMoved = false;
   });

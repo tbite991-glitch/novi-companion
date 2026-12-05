@@ -335,16 +335,16 @@ body.night-mode .mascot-room { border-color:#7d8fb344 !important; }
   .mascot-stage .mascot { height:260px !important; }
 }
 
-/* Novi 2.0 v0.1.6 — rigged GLB progressive enhancement. */
-#novi3dCanvas { pointer-events:none; display:block; position:absolute; inset:0; width:100%; height:100%; z-index:4; }
-.mascot-room.turned:not(.reaction-visible) #novi3dCanvas { display:none !important; }
-.mascot-room.turned:not(.reaction-visible) #mascot { display:block !important; }
-.mascot-stage[data-model-status="fallback"] #mascot { display:block !important; }
-
-/* RC1: exactly one visible character; turntable remains an input surface. */
+/* RC1 follow-up: renderer ownership is exclusive. */
+#novi3dCanvas { position:absolute; inset:0; width:100%; height:100%; z-index:6; touch-action:pan-y; cursor:grab; }
+#mascotStage[data-renderer="3d"] #mascotTurntable,
 #mascotStage[data-renderer="3d"] #mascot,
-#mascotStage[data-renderer="3d"] .relax-scene { display:none !important; }
+#mascotStage[data-renderer="3d"] .relax-scene,
+#mascotStage[data-renderer="3d"] .season-outfit,
+#mascotStage[data-renderer="3d"] .typing-hands { display:none !important; }
 #mascotStage:not([data-renderer="3d"]) #novi3dCanvas { display:none !important; }
-.mascot-room.turned:not(.reaction-visible) #mascotStage[data-renderer="3d"] #mascot { display:block !important; }
+.mascot-room:is(.mode-sit,.mode-relax):not(.turned):not(.reaction-visible) #mascotStage:not([data-renderer="3d"]) #mascot { display:none !important; }
+.mascot-room:is(.turned,.reaction-visible) #mascotStage .relax-scene { display:none !important; }
+.mascot-room:is(.mode-sit,.mode-relax) #mascotStage .season-outfit { display:none !important; }
 .action-row { flex-wrap:wrap; overflow:visible; }
 .mascot-caption { flex-wrap:wrap; }

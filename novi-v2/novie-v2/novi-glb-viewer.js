@@ -9,8 +9,9 @@ if (stage && sprite && window.WebGLRenderingContext) {
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:4;display:none;touch-action:pan-y';
   stage.appendChild(canvas);
   let controller, renderer, raf = 0, last = 0, failed = false;
+  let refreshLoop = () => {};
   stage.dataset.renderer = 'sprite';
-  const selectRenderer = mode => { stage.dataset.renderer = mode; canvas.style.display = mode === '3d' ? 'block' : 'none'; sprite.style.display = mode === '3d' ? 'none' : 'block'; };
+  const selectRenderer = mode => { stage.dataset.renderer = mode; canvas.style.display = mode === '3d' ? 'block' : 'none'; sprite.style.display = mode === '3d' ? 'none' : 'block'; if (mode === '3d') stage.closest('.mascot-room')?.classList.remove('turned'); refreshLoop(); };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; };
   const actionMap = { idle: 'Idle', walk: 'Walking', run: 'Running', dance: 'All_Night_Dance', wave: 'Agree_Gesture' };
   const spriteOnlyActions = new Set(['sit', 'work', 'sleep']);
@@ -79,22 +80,36 @@ if (stage && sprite && window.WebGLRenderingContext) {
         else if (e.detail?.type === 'smile') controller.play('Agree_Gesture');
       });
       window.addEventListener('novi:reaction-clear', () => showAction(selectedAction()));
-      showAction(selectedAction());
+      let drag = null;
+      canvas.addEventListener('pointerdown', e => { drag = {id:e.pointerId,x:e.clientX,y:e.clientY,angle:controller.motionRoot.rotation.y,moved:false}; });
+      canvas.addEventListener('pointermove', e => {
+        if (!drag || drag.id !== e.pointerId) return;
+        const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+        if (!drag.moved && Math.abs(dx)>6 && Math.abs(dx)>Math.abs(dy)*1.12) { drag.moved=true; try {canvas.setPointerCapture(e.pointerId);} catch(_){} }
+        if (drag.moved) { e.preventDefault(); controller.motionRoot.rotation.y=drag.angle+dx*2*Math.PI/Math.max(180,stage.clientWidth); }
+      });
+      const endDrag=()=>{ if(drag?.moved) window.noviSuppressMascotTapUntil=Date.now()+550; drag=null; };
+      for(const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type,endDrag);
       stage.dataset.modelStatus = '3d-ready';
       const tick = now => {
         raf = 0;
-        if (failed || document.hidden) { last = 0; return; }
+        if (!canRender()) { last = 0; return; }
         raf = requestAnimationFrame(tick);
-        if (stage.dataset.renderer !== '3d' || !stage.getClientRects().length || stage.closest('.page:not(.active)') || stage.closest('.turned:not(.reaction-visible)')) { last = 0; return; }
         const delta = last ? Math.min((now - last) / 1000, 0.05) : 0;
         last = now; controller.update(delta); renderer.render(scene, camera);
       };
-      const resume = () => { if (!failed && !document.hidden && !raf) raf = requestAnimationFrame(tick); };
+      const canRender = () => !failed && !document.hidden && stage.dataset.renderer === '3d' && stage.getClientRects().length > 0 && !stage.closest('.page:not(.active)');
+      const resume = () => { if (canRender() && !raf) raf = requestAnimationFrame(tick); };
+      refreshLoop = () => canRender() ? resume() : stop();
+      const page = stage.closest('.page');
+      if (page) new MutationObserver(refreshLoop).observe(page,{attributes:true,attributeFilter:['class']});
+      showAction(selectedAction());
       document.addEventListener('visibilitychange', () => document.hidden ? stop() : resume());
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fallback('WebGL context lost'); });
       resume();
     } catch (error) { fallback(error); }
   }
   boot();
-  window.addEventListener('pagehide', () => { cancelAnimationFrame(raf); controller?.dispose(); renderer?.dispose(); }, { once: true });
+  window.addEventListener('pagehide', e => { stop(); if (!e.persisted) { failed=true; controller?.dispose(); renderer?.dispose(); } });
+  window.addEventListener('pageshow', () => refreshLoop());
 }
