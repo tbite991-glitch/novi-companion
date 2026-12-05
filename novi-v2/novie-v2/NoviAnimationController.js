@@ -16,7 +16,7 @@
 const ROOT_NODE_NAME = 'SmartRigArmature';
 
 export class NoviAnimationController {
-  constructor({ THREE, scene, gltf, fadeSeconds = 0.22 }) {
+  constructor({ THREE, scene, gltf, fadeSeconds = 0.22, inPlace = false }) {
     if (!THREE || !scene || !gltf?.scene || !Array.isArray(gltf.animations)) {
       throw new TypeError('NoviAnimationController requires THREE, scene and a loaded GLTF object.');
     }
@@ -25,6 +25,7 @@ export class NoviAnimationController {
     this.scene = scene;
     this.gltf = gltf;
     this.fadeSeconds = fadeSeconds;
+    this.inPlace = inPlace;
     this.motionRoot = new THREE.Group();
     this.motionRoot.name = 'NoviMotionRoot';
     this.motionRoot.add(gltf.scene);
@@ -68,7 +69,7 @@ export class NoviAnimationController {
       const source = sourceClips.find((clip) => clip.name === name);
       if (!source) continue;
 
-      const rootTrack = config[name].rootMotion
+      const rootTrack = (config[name].rootMotion || this.inPlace)
         ? source.tracks.find((track) => track.name.endsWith(`${ROOT_NODE_NAME}.position`))
         : null;
       const bodyTracks = source.tracks
@@ -118,7 +119,8 @@ export class NoviAnimationController {
 
     // Preserve the current root position as the new base when changing clips.
     // The new clip's root curve is evaluated relative to its own first key.
-    this.rootBase.copy(this.armature.position);
+    if (this.inPlace) { this.motionRoot.position.set(0,0,0); this.armature.position.copy(this.rootBase); }
+    else this.rootBase.copy(this.armature.position);
 
     const next = slot.action;
     next.reset();
@@ -143,20 +145,21 @@ export class NoviAnimationController {
   }
 
   _applyRootCurve(time) {
+    if(this.inPlace){this.armature.position.copy(this.rootBase);this.motionRoot.position.set(0,0,0);return;}
     const slot = this.slots.get(this.activeName);
     if (!slot?.rootInterpolant) return;
 
     const clampedTime = Math.max(0, Math.min(time, slot.duration));
     const value = slot.rootInterpolant.evaluate(clampedTime);
     this.armature.position.set(
-      this.rootBase.x + value[0] - slot.rootStart.x,
-      this.rootBase.y + value[1] - slot.rootStart.y,
-      this.rootBase.z + value[2] - slot.rootStart.z
+      this.rootBase.x + (this.inPlace ? 0 : value[0] - slot.rootStart.x),
+      this.rootBase.y + (this.inPlace ? 0 : value[1] - slot.rootStart.y),
+      this.rootBase.z + (this.inPlace ? 0 : value[2] - slot.rootStart.z)
     );
   }
 
   _onLoop(event) {
-    if (event.action !== this.activeAction) return;
+    if (this.inPlace || event.action !== this.activeAction) return;
     const slot = this.slots.get(this.activeName);
     if (!slot?.loop || !slot.rootInterpolant) return;
 

@@ -10,14 +10,26 @@ const WEBLLM_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.87/+
 const MODEL_LABEL = 'SmolLM2 360M · Quantised';
 let dbPromise;
 let modelWorker = null;
+let chatPending = false;
+let chatWatchdog = 0;
+let thinkingRow = null;
+function setChatPending(value) {
+  clearTimeout(chatWatchdog); chatPending=value;
+  if(thinkingRow) { thinkingRow.remove(); thinkingRow=null; }
+  if(value) { const p=addMessage('assistant','Thinking on your device…'); thinkingRow=p.closest('.message'); thinkingRow.setAttribute('role','status'); } document.getElementById('sendChatBtn').disabled=value; document.getElementById('cancelChatBtn').classList.toggle('hidden',!value);
+  if(value) chatWatchdog=setTimeout(()=>{ modelWorker?.terminate(); modelWorker=null; setChatPending(false); modelInitPending=false; setModelStatus(false,'AI response timed out. Load saved AI to retry.'); addMessage('assistant','The local AI took too long. Please reload the saved model and retry.'); },180000);
+}
 let modelReady = false;
 let modelInitPending = false;
+let initGeneration = 0, initTimer = 0;
+function finishInit() { clearTimeout(initTimer); modelInitPending=false; }
+function abortInit() { ++initGeneration; finishInit(); modelWorker?.terminate(); modelWorker=null; }
 let lastAssistantText = '';
 let cameraStream = null;
 let scanLoop = 0;
 let activeTool = '';
 let selectedQrResult = '';
-let currentAction = localStorage.getItem('novi-last-action') || 'sit';
+let currentAction = 'idle';
 let mascotTapCount = 0;
 let mascotTapTimer = 0;
 let mascotReactionTimer = 0;
@@ -79,7 +91,7 @@ const dbClear = name => storeRequest(name, 'clear');
 function updateConnection() {
   const online = navigator.onLine;
   $('connectionState').classList.toggle('offline', !online);
-  $('connectionState').innerHTML = `<i></i>${online ? 'Offline ready' : 'Offline'}`;
+  $('connectionState').innerHTML = `<i></i>${online ? 'Online' : 'Offline'}`;
 }
 window.addEventListener('online', updateConnection);
 window.addEventListener('offline', updateConnection);
@@ -104,12 +116,14 @@ updateClock();
 
 function setMascotAction(action, announce = true) {
   currentAction = action;
+  mascotTapCount = 0;
+  clearTimeout(mascotTapTimer);
   clearTimeout(mascotReactionTimer);
   $('mascotRoom').classList.remove('reaction-visible');
   window.dispatchEvent(new CustomEvent('novi:reaction-clear'));
   localStorage.setItem('novi-last-action', action);
   const room = $('mascotRoom');
-  room.classList.remove('mode-wave', 'mode-walk', 'mode-run', 'mode-sit', 'mode-work', 'mode-sleep', 'mode-dance');
+  room.classList.remove('mode-idle', 'mode-relax', 'mode-wave', 'mode-walk', 'mode-run', 'mode-sit', 'mode-work', 'mode-sleep', 'mode-dance');
   room.classList.add(`mode-${action}`);
   window.dispatchEvent(new CustomEvent('novi:action', { detail: { action } }));
   document.querySelectorAll('.action-pill').forEach(btn => btn.classList.toggle('selected', btn.dataset.action === action));
@@ -150,11 +164,8 @@ $('mascotStage').addEventListener('click', (event) => {
   mascotTapTimer = setTimeout(() => { mascotTapCount = 0; }, 4000);
 });
 window.addEventListener('novi:action-complete', (event) => {
-  if (event.detail?.action === 'wave' && event.detail?.next === 'idle') {
-    currentAction = 'idle';
-    localStorage.setItem('novi-last-action', 'idle');
-    document.querySelectorAll('.action-pill').forEach(btn => btn.classList.remove('selected'));
-    $('mascotMood').textContent = 'Ready to help';
+  if (event.detail?.next === 'idle' && currentAction === event.detail?.action) {
+    setMascotAction('idle', false);
   }
 });
 
@@ -205,6 +216,7 @@ function addMessage(role, text) {
 }
 function localQuickAnswer(text) {
   const q = text.toLowerCase();
+  if (/^(hi|hello|hey|namaste)[!.\s]*$/.test(q.trim())) return 'Hi! I’m Novi. How can I help you today?';
   const now = new Date();
   if (/\b(time|date|day|today)\b/.test(q)) return `It’s ${new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}).format(now)} on your device.`;
   if (/\b(privacy|where.*file|upload.*file|file.*upload)\b/.test(q)) return 'Your selected document index stays in this browser’s local storage. Novi does not upload those documents to a server. You can clear the index from Find a file at any time.';
@@ -215,7 +227,7 @@ function localQuickAnswer(text) {
 function setModelStatus(ready, text) {
   modelReady = ready;
   const cached = localStorage.getItem(MODEL_CACHED_KEY) === 'true';
-  $('modelChip').textContent = ready ? 'LOCAL AI READY' : cached ? 'MODEL SAVED ON DEVICE' : 'MODEL NOT INSTALLED';
+  $('modelChip').textContent = ready ? 'LOCAL AI VERIFIED' : cached ? 'MODEL SAVED ON DEVICE' : 'MODEL NOT INSTALLED';
   $('modelChip').classList.toggle('ready', ready);
   $('modelTitle').textContent = ready ? 'Novi’s offline brain is ready' : 'Novi’s offline brain';
   $('modelDescription').textContent = ready
@@ -234,7 +246,9 @@ function setModelStatus(ready, text) {
 function ensureAIWorker() {
   if (!modelWorker) {
     modelWorker = new Worker('./ai-worker.js', { type: 'module' });
+    const owner = modelWorker;
     modelWorker.onmessage = event => {
+      if (modelWorker !== owner) return;
       const data = event.data || {};
       if (data.type === 'status') {
         $('modelProgress').classList.remove('hidden');
@@ -248,7 +262,7 @@ function ensureAIWorker() {
         $('modelProgressBar').style.width = `${p}%`;
       }
       if (data.type === 'ready') {
-        modelInitPending = false;
+        finishInit();
         localStorage.setItem(MODEL_CACHED_KEY, 'true');
         if (data.modelId) localStorage.setItem('novi-model-id', data.modelId);
         $('modelProgress').classList.add('hidden');
@@ -256,17 +270,21 @@ function ensureAIWorker() {
         toast(data.restored ? 'Novi’s saved AI has been reloaded.' : 'Novi’s local AI is ready on this device.');
       }
       if (data.type === 'reply') {
+        setChatPending(false);
         const answer = String(data.text || 'I could not create a reply.');
         lastAssistantText = answer;
         addMessage('assistant', answer);
         speak(answer);
       }
       if (data.type === 'unloaded') {
-        modelInitPending = false;
+        finishInit();
         setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.');
       }
       if (data.type === 'error') {
-        modelInitPending = false;
+        if (data.stage === 'busy') return;
+        setChatPending(false);
+        if (data.stage === 'chat') { addMessage('assistant', data.message || 'Novi could not answer. Try again.'); return; }
+        finishInit();
         $('modelProgress').classList.add('hidden');
         $('modelInstallBtn').disabled = false;
         const cached = localStorage.getItem(MODEL_CACHED_KEY) === 'true';
@@ -276,7 +294,9 @@ function ensureAIWorker() {
       }
     };
     modelWorker.onerror = event => {
-      modelInitPending = false;
+      if (modelWorker !== owner) return;
+      setChatPending(false);
+      finishInit();
       $('modelProgress').classList.add('hidden');
       $('modelInstallBtn').disabled = false;
       const message = event.message || 'The local AI worker failed to start. Check WebGPU support and available memory.';
@@ -306,6 +326,8 @@ async function installLocalModel() {
   }
   try {
     modelInitPending = true;
+    const generation = ++initGeneration;
+    initTimer = setTimeout(() => { abortInit(); $('modelProgress').classList.add('hidden'); setModelStatus(false,'AI loading timed out. Try loading again.'); }, 600000);
     $('modelInstallBtn').disabled = true;
     $('modelProgress').classList.remove('hidden');
     $('modelProgressText').textContent = cached && !navigator.onLine ? 'Restoring the model saved on this phone…' : 'Checking this device’s GPU…';
@@ -319,10 +341,11 @@ async function installLocalModel() {
       const runtimeResponse = await fetch(WEBLLM_MODULE_URL, { mode: 'cors', cache: 'force-cache' });
       if (!runtimeResponse.ok) throw new Error('Could not prepare the local AI runtime. Check your connection and try again.');
     }
+    if (generation !== initGeneration) return;
     const worker = ensureAIWorker();
     worker.postMessage({ type: 'init', modelId: localStorage.getItem('novi-model-id') || MODEL_ID, cached, online: navigator.onLine });
   } catch (error) {
-    modelInitPending = false;
+    finishInit();
     $('modelInstallBtn').disabled = false;
     $('modelProgress').classList.add('hidden');
     const message = error?.message || 'Could not initialise the local AI model.';
@@ -332,18 +355,20 @@ async function installLocalModel() {
 }
 $('modelInstallBtn').addEventListener('click', installLocalModel);
 $('settingsModelBtn').addEventListener('click', () => go('chat'));
-$('unloadModelBtn').addEventListener('click', () => { if (modelWorker) { try { modelWorker.postMessage({ type: 'unload' }); } catch (_) {} modelWorker.terminate(); modelWorker = null; } modelInitPending = false; setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.'); toast('Local AI unloaded from memory.'); });
+$('unloadModelBtn').addEventListener('click', () => { setChatPending(false); abortInit(); setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.'); toast('Local AI unloaded from memory.'); });
 function sendChat(text) {
+  if (chatPending) return;
   const prompt = String(text || '').trim(); if (!prompt) return;
   addMessage('user', prompt); $('chatInput').value = '';
-  if (modelReady && modelWorker) { modelWorker.postMessage({ type: 'chat', text: prompt }); return; }
   const local = localQuickAnswer(prompt);
   if (local) { lastAssistantText = local; addMessage('assistant', local); speak(local); return; }
+  if (modelReady && modelWorker) { setChatPending(true); try { modelWorker.postMessage({ type:'chat',text:prompt }); } catch (_) { setChatPending(false); addMessage('assistant','Could not reach the local AI. Reload the saved model and try again.'); } return; }
   const fallback = localStorage.getItem(MODEL_CACHED_KEY) === 'true'
     ? 'My AI model is saved on this phone but is not loaded into memory yet. Open Model Manager and tap “Load saved AI”. You can do this without internet.'
     : 'I can answer a few built-in questions right now. To generate fuller answers offline, open Model Manager and download the local AI once while connected to the internet.';
   lastAssistantText = fallback; addMessage('assistant', fallback);
 }
+$('cancelChatBtn').addEventListener('click',()=>{if(!chatPending)return;abortInit();setChatPending(false);setModelStatus(false,'Response cancelled. Load saved AI to continue.');addMessage('assistant','Response cancelled.');});
 $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
 document.querySelectorAll('.suggestion').forEach(btn => btn.addEventListener('click', () => { $('chatInput').value = btn.dataset.prompt; $('chatInput').focus(); }));
 
@@ -480,7 +505,7 @@ async function scanImageFile(file) {
   if (!file) return;
   try {
     let value='';
-    if ('BarcodeDetector' in window) { const detector=new BarcodeDetector({formats:['qr_code']});const bmp=await createImageBitmap(file);const hits=await detector.detect(bmp);value=hits[0]?.rawValue||''; }
+    if ('BarcodeDetector' in window) { const detector=new BarcodeDetector({formats:['qr_code']});const bmp=await createImageBitmap(file);try { const hits=await detector.detect(bmp);value=hits[0]?.rawValue||''; } finally { bmp.close(); } }
     if (!value) { const img=new Image();img.src=URL.createObjectURL(file);await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);const qr=await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','jsQR');const d=ctx.getImageData(0,0,c.width,c.height);value=qr(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'})?.data||'';URL.revokeObjectURL(img.src); }
     if(value)handleQrResult(value);else toast('No QR code found in that image.');
   }catch(err){toast(err.message||'Could not read this QR image.');}
@@ -535,7 +560,7 @@ async function updateWeather() {
 function showWeather(w,stale){const t=Math.round(w.temperature);const icon=t<16?'❄':t>31?'☀':'☁';$('weatherIcon').textContent=icon;$('weatherTemp').textContent=`${t}°C · ${w.city}`;$('weatherLine').textContent=`Feels ${Math.round(w.feels)}° · ${stale?'last saved reading':'updated just now'}`;$('mascotRoom').classList.toggle('weather-cold',t<18);$('mascotRoom').classList.toggle('weather-warm',t>31);window.dispatchEvent(new CustomEvent('novi:weather',{detail:{mode:t<18?'cold':t>31?'hot':'mild',temperature:t}}));}
 $('weatherRefresh').addEventListener('click',updateWeather);$('weatherSettingsBtn').addEventListener('click',updateWeather);$('citySelect').addEventListener('change',()=>{localStorage.setItem('novi-city',$('citySelect').value);});
 const savedCity=localStorage.getItem('novi-city');if(savedCity&&[...$('citySelect').options].some(o=>o.value===savedCity))$('citySelect').value=savedCity;
-const cachedWeather=JSON.parse(localStorage.getItem('novi-weather')||'{}');if(cachedWeather.temperature!==undefined)showWeather(cachedWeather,!navigator.onLine);
+let cachedWeather={}; try { cachedWeather=JSON.parse(localStorage.getItem('novi-weather')||'{}')||{}; } catch (_) {}if(cachedWeather.temperature!==undefined)showWeather(cachedWeather,!navigator.onLine);
 
 $('exportDataBtn').addEventListener('click',async()=>{const payload={documents:await dbAll('documents'),notes:await dbAll('notes'),qrHistory:await dbAll('qrHistory'),exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='novi-local-backup.json';a.click();URL.revokeObjectURL(url);});
 $('clearAllDataBtn').addEventListener('click',async()=>{if(!confirm('Erase Novi’s local documents index, notes and QR history from this browser? Original files on your phone will not be deleted.'))return;for(const name of ['documents','notes','qrHistory','chat'])await dbClear(name);selectedFiles.clear();$('fileSearch').value='';renderFileResults('');renderQrHistory();toast('Novi local data erased.');});
@@ -544,7 +569,7 @@ async function startup() {
   updateConnection();
   try { await openDB(); await updateFileCount(); await renderFileResults(''); await renderQrHistory(); } catch(err) { toast('Local storage is unavailable in this browser.'); }
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('PWA worker registration failed',err));
-  if (localStorage.getItem(MODEL_CACHED_KEY) === 'true') { setModelStatus(false, 'Model files were previously downloaded to this phone. Tap Load saved AI to restore them; this works offline as long as browser storage has not been cleared.'); }
+  if (localStorage.getItem(MODEL_CACHED_KEY) === 'true') { setModelStatus(false, 'Model files were previously downloaded to this phone. Tap Load saved AI to restore them; this works offline as long as browser storage has not been cleared.'); if(localStorage.getItem('novi-auto-load-ai') !== 'off') void installLocalModel(); }
   const hash=location.hash.replace('#',''); if (['chat','files','qr','tools','more'].includes(hash)) go(hash);
   // Browsers may block speech before a gesture; the Test voice setting remains available.
   setTimeout(()=>{try{speak('Hi! I’m Novi.');}catch{}},900);

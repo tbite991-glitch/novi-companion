@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.1.6">
+  <link rel="stylesheet" href="./styles.css?v=0.1.7-rc5">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
   <title>Novi 2.0 — Your personal companion</title>
 </head>
@@ -36,26 +36,19 @@
 
         <section class="mascot-room" id="mascotRoom" aria-label="Novi character">
           <div class="room-glow"></div><div class="speech-card" id="speechCard"><span class="speech-dot"></span><span id="speechText">Hi! I'm Novi. What shall we do today?</span></div>
-          <div class="mascot-stage" id="mascotStage">
-            <div class="mascot-backdrop"></div>
-            <img class="relax-scene" id="relaxScene" src="./assets/mascot/relax-room.webp?v=0.1.5" alt="" aria-hidden="true">
-            <div class="sofa" aria-hidden="true"><span class="sofa-cushion"></span><span class="sofa-arm"></span></div>
-            <div class="mascot-shadow"></div>
-            <div class="mascot-turntable" id="mascotTurntable" aria-label="Drag horizontally to rotate Novi">
-              <img class="mascot" id="mascot" src="./assets/mascot/idle.webp" alt="Novi, a friendly 3D cartoon boy with brown hair and round glasses" draggable="false">
-            </div>
-            <div class="typing-hands" id="typingHands" aria-hidden="true"><i></i><i></i></div>
-            <div class="mascot-prop laptop-prop" id="laptopProp" aria-hidden="true"><div class="laptop-screen"><span>✦</span></div><div class="laptop-base"></div><div class="desk-top"></div><div class="desk-leg"></div></div>
-            <div class="sleep-z" id="sleepZ" aria-hidden="true">Zzz</div>
-            <div class="sparkle sparkle-one">✦</div><div class="sparkle sparkle-two">✧</div>
+          <div class="mascot-stage" id="mascotStage" data-renderer="sprite">
+            <img id="mascot" class="novi-pose" src="./assets/mascot/idle.webp?v=0.1.5" alt="Novi standing" draggable="false">
           </div>
           <div class="mascot-caption"><span class="mood-dot"></span><span id="mascotMood">Ready to help</span><span class="caption-sep">·</span><span id="characterMode">Everyday mode</span><button class="ambient-toggle" id="ambientToggle" type="button" aria-pressed="false">♫ Rest music off</button></div>
+          <p style="font-size:10px;text-align:center;color:#d8b794">Build 0.1.7-rc5</p>
           <p class="turn-hint" id="turnHint">Drag to view Novi from the front, sides and back</p>
           <div class="action-row" id="actionRow">
+            <button data-action="idle" class="action-pill selected">Idle</button>
+            <button data-action="dance" class="action-pill">Dance</button>
             <button data-action="wave" class="action-pill"><span>👋</span> Wave</button>
             <button data-action="walk" class="action-pill"><span>🚶</span> Walk</button>
             <button data-action="run" class="action-pill"><span>🏃</span> Run</button>
-            <button data-action="sit" class="action-pill selected"><span>🛋</span> Relax</button>
+            <button data-action="sit" class="action-pill"><span>🛋</span> Relax</button>
             <button data-action="work" class="action-pill"><span>💻</span> Work</button>
             <button data-action="sleep" class="action-pill"><span>🌙</span> Sleep</button>
           </div>
@@ -77,7 +70,7 @@
         <div class="model-progress hidden" id="modelProgress"><div class="progress-head"><span id="modelProgressText">Preparing model…</span><b id="modelPercent">0%</b></div><div class="progress-track"><i id="modelProgressBar"></i></div></div>
         <div class="chat-tools"><button class="suggestion" data-prompt="Explain this in simple words: ">Explain simply</button><button class="suggestion" data-prompt="Give me a short troubleshooting checklist for: ">Troubleshoot</button><button class="suggestion" data-prompt="Help me plan these steps: ">Plan steps</button></div>
         <div class="chat-log" id="chatLog" aria-live="polite"><div class="message novi-message"><div class="mini-avatar">n</div><div class="message-body"><span class="message-author">Novi</span><p>Hi! I'm here. I can help with everyday questions and straightforward troubleshooting. For private answers, the small on-device model needs to be installed first.</p><small>Local companion</small></div></div></div>
-        <form class="chat-composer" id="chatForm"><textarea id="chatInput" rows="1" placeholder="Ask Novi anything…" aria-label="Message Novi"></textarea><button type="button" class="voice-btn" id="readLastBtn" title="Read the last reply aloud">◖))</button><button class="send-btn" id="sendChatBtn" type="submit" aria-label="Send">↑</button></form>
+        <form class="chat-composer" id="chatForm"><textarea id="chatInput" rows="1" placeholder="Ask Novi anything…" aria-label="Message Novi"></textarea><button type="button" class="voice-btn" id="readLastBtn" title="Read the last reply aloud">◖))</button><button type="button" id="cancelChatBtn" class="secondary-btn hidden">Cancel</button><button class="send-btn" id="sendChatBtn" type="submit" aria-label="Send">↑</button></form>
         <p class="fineprint">Novi's local model can make mistakes. Verify important medical, legal, financial or safety decisions.</p>
       </section>
 
@@ -122,8 +115,7 @@
     <nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" data-go="home"><span>⌂</span><small>Home</small></button><button class="nav-item" data-go="chat"><span>✧</span><small>Ask</small></button><button class="nav-item" data-go="files"><span>▤</span><small>Files</small></button><button class="nav-item" data-go="qr"><span>▦</span><small>Scan</small></button><button class="nav-item" data-go="tools"><span>⌘</span><small>Tools</small></button></nav>
     <div class="toast" id="toast" role="status"></div>
   </div>
-  <script src="./mascot3d.js?v=0.1.5" type="module"></script>
-  <script src="./novi-glb-viewer.js?v=0.1.6" type="module"></script>
-  <script src="./app.js?v=0.1.6" type="module"></script>
+  <script src="./novi-glb-viewer.js?v=0.1.7-rc5" type="module"></script>
+  <script src="./app.js?v=0.1.7-rc5" type="module"></script>
 </body>
 </html>

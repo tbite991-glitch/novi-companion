@@ -1,12 +1,11 @@
-const CACHE = 'novi-v2-shell-v0.1.6';
+const CACHE = 'novi-v2-shell-v0.1.7-rc5';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=0.1.6',
-  './app.js?v=0.1.6',
+  './styles.css?v=0.1.7-rc5',
+  './app.js?v=0.1.7-rc5',
   './ai-worker.js',
-  './mascot3d.js?v=0.1.5',
-  './novi-glb-viewer.js?v=0.1.6',
+  './novi-glb-viewer.js?v=0.1.7-rc5',
   './NoviAnimationController.js',
   './novi-animation-manifest.json',
   './assets/models/novi-animated.glb',
@@ -29,7 +28,7 @@ const SHELL = [
   ...Array.from({length:8}, (_,i)=>`./assets/mascot/turntable/view-${String(i).padStart(2,'0')}.webp?v=0.1.5`)
 ];
 self.addEventListener('install', event => event.waitUntil(
-  caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())
+  caches.open(CACHE).then(async cache => { const optional = SHELL.filter(p=>p.includes('/assets/models/')); await cache.addAll(SHELL.filter(p=>!optional.includes(p))); await Promise.allSettled(optional.map(p=>cache.add(p))); }).then(() => self.skipWaiting())
 ));
 self.addEventListener('activate', event => event.waitUntil(
   caches.keys().then(keys => Promise.all(
@@ -47,16 +46,16 @@ self.addEventListener('fetch', event => {
         caches.open(CACHE).then(cache => cache.put(req, copy));
       }
       return res;
-    }).catch(() => caches.match('./index.html'))));
+    }).catch(async () => req.mode === 'navigate' ? (await caches.match('./index.html') || new Response('Offline', {status:503})) : new Response('Resource unavailable offline', {status:503,headers:{'Content-Type':'text/plain'}}))));
     return;
   }
-  if (url.hostname.endsWith('jsdelivr.net') || url.hostname.endsWith('cdnjs.cloudflare.com')) {
+  if (url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'cdnjs.cloudflare.com') {
     event.respondWith(caches.open(CACHE).then(async cache => {
       const hit = await cache.match(req);
       if (hit) return hit;
-      const res = await fetch(req);
-      if (res.ok) cache.put(req, res.clone());
-      return res;
+      try { const res = await fetch(req);
+      if (res.ok) await cache.put(req, res.clone());
+      return res; } catch (_) { return new Response('Dependency unavailable offline',{status:503,headers:{'Content-Type':'text/plain'}}); }
     }));
   }
 });
