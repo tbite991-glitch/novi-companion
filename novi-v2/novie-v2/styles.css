@@ -334,3 +334,9 @@ body.night-mode .mascot-room { border-color:#7d8fb344 !important; }
   .mascot-stage { height:280px !important; min-height:280px; }
   .mascot-stage .mascot { height:260px !important; }
 }
+
+/* Novi 2.0 v0.1.6 — rigged GLB progressive enhancement. */
+#novi3dCanvas { pointer-events:none; display:block; position:absolute; inset:0; width:100%; height:100%; z-index:4; }
+.mascot-room.turned:not(.reaction-visible) #novi3dCanvas { display:none !important; }
+.mascot-room.turned:not(.reaction-visible) #mascot { display:block !important; }
+.mascot-stage[data-model-status="fallback"] #mascot { display:block !important; }

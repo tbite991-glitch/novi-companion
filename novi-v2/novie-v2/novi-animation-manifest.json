@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "asset": "Novi_Animation_Refit_Final.glb",
+  "format": "glTF 2.0 / GLB",
+  "rootNode": "SmartRigArmature",
+  "forwardAxis": "+Z",
+  "units": "meters (as authored in the GLB)",
+  "validated": {
+    "meshCount": 1,
+    "skinCount": 1,
+    "jointCount": 66,
+    "animationClipCount": 16,
+    "embeddedImageCount": 2,
+    "structuralReferenceChecks": "passed",
+    "runtimeRendererCheck": "not yet performed"
+  },
+  "clips": [
+    {
+      "name": "Idle",
+      "applyRootMotion": false,
+      "role": "idle",
+      "loop": true,
+      "default": true,
+      "durationSeconds": 2.0,
+      "rootMotionDelta": [0.0, 0.0, 0.0],
+      "runtimeNote": "Neutral hold. The source animated idle is retained as Idle_Source."
+    },
+    {
+      "name": "Walking",
+      "applyRootMotion": true,
+      "role": "locomotion.walk",
+      "loop": true,
+      "default": true,
+      "durationSeconds": 1.0333333,
+      "rootMotionDelta": [-0.0001111, 0.0, 0.6872727],
+      "runtimeNote": "Recommended primary walk cycle. Accumulate root motion at each loop boundary."
+    },
+    {
+      "name": "Casual_Walk",
+      "applyRootMotion": true,
+      "role": "locomotion.walk.casual",
+      "loop": true,
+      "default": false,
+      "durationSeconds": 4.1666665,
+      "rootMotionDelta": [-0.0014559, 0.0, 0.6039557],
+      "runtimeNote": "Slower alternative. Known right-foot contact outlier; test visually before using as default."
+    },
+    {
+      "name": "Running",
+      "applyRootMotion": true,
+      "role": "locomotion.run",
+      "loop": true,
+      "default": true,
+      "durationSeconds": 0.6333333,
+      "rootMotionDelta": [-0.0061736, 0.0, 0.5927828],
+      "runtimeNote": "Recommended run cycle. Accumulate root motion at each loop boundary."
+    },
+    {
+      "name": "Run_03",
+      "applyRootMotion": true,
+      "role": "locomotion.run.alternative",
+      "loop": true,
+      "default": false,
+      "durationSeconds": 0.8,
+      "rootMotionDelta": [-0.0040371, 0.0, 0.198457],
+      "runtimeNote": "Alternative shorter-stride run. Validate playback speed and foot contact in the app."
+    },
+    {
+      "name": "Agree_Gesture",
+      "applyRootMotion": false,
+      "role": "gesture.agree",
+      "loop": false,
+      "default": true,
+      "durationSeconds": 4.5,
+      "rootMotionDelta": [-0.0073001, 0.0, -0.0324455],
+      "runtimeNote": "One-shot gesture; return to Idle when finished."
+    },
+    {
+      "name": "All_Night_Dance",
+      "applyRootMotion": false,
+      "role": "dance.full-body",
+      "loop": false,
+      "default": true,
+      "durationSeconds": 8.166667,
+      "rootMotionDelta": [0.0, 0.0, 0.0],
+      "runtimeNote": "One-shot dance; return to Idle when finished."
+    },
+    {
+      "name": "You_Groove",
+      "applyRootMotion": false,
+      "role": "dance.groove",
+      "loop": false,
+      "default": true,
+      "durationSeconds": 13.5,
+      "rootMotionDelta": [0.0, 0.0, 0.0],
+      "runtimeNote": "One-shot dance; return to Idle when finished."
+    }
+  ],
+  "sourceBackupClips": [
+    "Running_Source",
+    "Walking_Source",
+    "Agree_Gesture_Source",
+    "All_Night_Dance_Source",
+    "Casual_Walk_Source",
+    "Idle_Source",
+    "Run_03_Source",
+    "You_Groove_Source"
+  ],
+  "notAvailableInCurrentRig": [
+    "facial expressions / blendshapes",
+    "blinking / eyelid control",
+    "dedicated wave animation",
+    "jump animation",
+    "sit / sleep animation"
+  ],
+  "integrationRules": [
+    "Use the unsuffixed clips for runtime; keep _Source clips for rollback or comparison.",
+    "Play Idle, Walking, Casual_Walk, Running and Run_03 as loops.",
+    "Play Agree_Gesture, All_Night_Dance and You_Groove as one-shots, then return to Idle.",
+    "Accumulate root motion only for locomotion clips (Walking, Casual_Walk, Running and Run_03); gestures and dances stay in place. Never reset a looping locomotion root to the origin; accumulate each cycle's root delta on a parent motion group.",
+    "The model's authored forward axis is +Z. Apply the app's avatar rotation to the root-motion vector.",
+    "Facial emotions require new facial geometry or a dedicated face rig; they cannot be created by renaming body animation clips."
+  ]
+}

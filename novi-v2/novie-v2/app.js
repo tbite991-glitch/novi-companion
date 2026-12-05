@@ -449,7 +449,7 @@ $('clearFileIndex').addEventListener('click', async()=>{ await dbClear('document
 
 async function loadScript(url, globalName) {
   if (window[globalName]) return window[globalName];
-  await new Promise((resolve,reject)=>{ const s=document.createElement('script');s.src=url;s.onload=resolve;s.onerror=()=>reject(new Error('Could not load QR helper. Connect once, then try again.'));document.head.appendChild(s); });
+  await new Promise((resolve,reject)=>{ const s=document.createElement('script');s.crossOrigin='anonymous';s.src=url;s.onload=resolve;s.onerror=()=>reject(new Error('Could not load QR helper. Connect once, then try again.'));document.head.appendChild(s); });
   if (!window[globalName]) throw new Error('QR helper did not initialise.'); return window[globalName];
 }
 async function startCamera() {
