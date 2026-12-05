@@ -8,7 +8,7 @@ test('all shell files exist and HTML versions match',()=>{
  const sandbox={self:{addEventListener(){}},Array};
  vm.runInNewContext(source+'\nglobalThis.paths=SHELL;',sandbox);
  for(const p of sandbox.paths) assert.ok(fs.existsSync(new URL('../novi-v2/novie-v2/'+p.split('?')[0],import.meta.url)),p);
- for(const n of ['app.js','styles.css','mascot3d.js','novi-glb-viewer.js']) {
+ for(const n of ['app.js','styles.css','novi-glb-viewer.js']) {
  const match=html.match(new RegExp(n.replace('.','\\.')+'\\?v=[^" ]+'));
  assert.ok(match,n); assert.ok(source.includes(match[0]),match[0]);
  }
@@ -29,3 +29,5 @@ test('AI worker rejects chat before initialization',async()=>{
  await self.onmessage({data:{type:'chat',text:'hello'}});
  assert.equal(events[0].type,'error');assert.equal(events[0].stage,'chat');
 });
+
+test('single stage owner and no duplicate props',()=>{const html=read('index.html');assert.ok(!html.includes('src="./mascot3d.js'));for(const id of ['relaxScene','typingHands','laptopProp','sleepZ','mascotTurntable'])assert.ok(!html.includes('id="'+id+'"'),id);assert.equal((html.match(/id="mascot"/g)||[]).length,1);});

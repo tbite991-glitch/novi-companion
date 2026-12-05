@@ -359,3 +359,12 @@ body.night-mode .mascot-room { border-color:#7d8fb344 !important; }
 .mascot-caption,.action-row,.turn-hint {position:relative;z-index:10;opacity:1;color:#e9cbae;}
 body.night-mode .action-pill {color:#f4e4cf;opacity:1;}
 body.night-mode .action-pill.selected {color:#432c20;background:#f4dfc8;}
+
+/* RC5 exclusive stage: no legacy mascot classes, overlays or duplicated props. */
+#mascotStage{position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;margin:8px auto;max-width:440px;height:clamp(240px,76vw,330px)!important;min-height:0!important;}
+#mascotStage>.novi-pose,#mascotStage>#novi3dCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;max-width:100%;max-height:100%;padding:8px;filter:none;animation:none;transform:none;opacity:1;}
+#mascotStage>#novi3dCanvas{padding:0;z-index:1;touch-action:pan-y;}
+#mascotStage[data-renderer="3d"]>.novi-pose,#mascotStage:not([data-renderer="3d"])>#novi3dCanvas,#mascotStage>[hidden]{display:none!important;}
+#mascotStage[data-renderer="sprite"]>.novi-pose{display:block!important;}
+.mascot-room:before{display:none!important;}
+.mascot-room .mascot-caption,.mascot-room .action-row,.mascot-room .turn-hint{opacity:1!important;filter:none!important;}

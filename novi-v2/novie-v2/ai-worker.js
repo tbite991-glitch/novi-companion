@@ -54,6 +54,10 @@ self.onmessage = async (event) => {
       });
       if (lifetime !== epoch) { await nextEngine.unload?.(); return; }
       engine = nextEngine;
+      post('status',{text:'Testing local AI inference…'});
+      const check=await engine.chat.completions.create({messages:[{role:'user',content:'Say hello.'}],max_tokens:8,temperature:0});
+      if(lifetime!==epoch)return;
+      if(!String(check.choices?.[0]?.message?.content||'').trim())throw Error('AI loaded but inference returned no text.');
       activeModelId = modelId;
       conversation = [{ role: 'system', content: SYSTEM_PROMPT }];
       ready = true;

@@ -16,7 +16,7 @@ let thinkingRow = null;
 function setChatPending(value) {
   clearTimeout(chatWatchdog); chatPending=value;
   if(thinkingRow) { thinkingRow.remove(); thinkingRow=null; }
-  if(value) { const p=addMessage('assistant','Thinking on your device…'); thinkingRow=p.closest('.message'); thinkingRow.setAttribute('role','status'); } document.getElementById('sendChatBtn').disabled=value;
+  if(value) { const p=addMessage('assistant','Thinking on your device…'); thinkingRow=p.closest('.message'); thinkingRow.setAttribute('role','status'); } document.getElementById('sendChatBtn').disabled=value; document.getElementById('cancelChatBtn').classList.toggle('hidden',!value);
   if(value) chatWatchdog=setTimeout(()=>{ modelWorker?.terminate(); modelWorker=null; setChatPending(false); modelInitPending=false; setModelStatus(false,'AI response timed out. Load saved AI to retry.'); addMessage('assistant','The local AI took too long. Please reload the saved model and retry.'); },180000);
 }
 let modelReady = false;
@@ -29,7 +29,7 @@ let cameraStream = null;
 let scanLoop = 0;
 let activeTool = '';
 let selectedQrResult = '';
-let currentAction = localStorage.getItem('novi-last-action') || 'sit';
+let currentAction = 'idle';
 let mascotTapCount = 0;
 let mascotTapTimer = 0;
 let mascotReactionTimer = 0;
@@ -91,7 +91,7 @@ const dbClear = name => storeRequest(name, 'clear');
 function updateConnection() {
   const online = navigator.onLine;
   $('connectionState').classList.toggle('offline', !online);
-  $('connectionState').innerHTML = `<i></i>${online ? 'Offline ready' : 'Offline'}`;
+  $('connectionState').innerHTML = `<i></i>${online ? 'Online' : 'Offline'}`;
 }
 window.addEventListener('online', updateConnection);
 window.addEventListener('offline', updateConnection);
@@ -164,8 +164,8 @@ $('mascotStage').addEventListener('click', (event) => {
   mascotTapTimer = setTimeout(() => { mascotTapCount = 0; }, 4000);
 });
 window.addEventListener('novi:action-complete', (event) => {
-  if (event.detail?.action === 'wave' && event.detail?.next === 'idle') {
-    if (currentAction === 'wave') setMascotAction('idle', false);
+  if (event.detail?.next === 'idle' && currentAction === event.detail?.action) {
+    setMascotAction('idle', false);
   }
 });
 
@@ -227,7 +227,7 @@ function localQuickAnswer(text) {
 function setModelStatus(ready, text) {
   modelReady = ready;
   const cached = localStorage.getItem(MODEL_CACHED_KEY) === 'true';
-  $('modelChip').textContent = ready ? 'LOCAL AI READY' : cached ? 'MODEL SAVED ON DEVICE' : 'MODEL NOT INSTALLED';
+  $('modelChip').textContent = ready ? 'LOCAL AI VERIFIED' : cached ? 'MODEL SAVED ON DEVICE' : 'MODEL NOT INSTALLED';
   $('modelChip').classList.toggle('ready', ready);
   $('modelTitle').textContent = ready ? 'Novi’s offline brain is ready' : 'Novi’s offline brain';
   $('modelDescription').textContent = ready
@@ -368,6 +368,7 @@ function sendChat(text) {
     : 'I can answer a few built-in questions right now. To generate fuller answers offline, open Model Manager and download the local AI once while connected to the internet.';
   lastAssistantText = fallback; addMessage('assistant', fallback);
 }
+$('cancelChatBtn').addEventListener('click',()=>{if(!chatPending)return;abortInit();setChatPending(false);setModelStatus(false,'Response cancelled. Load saved AI to continue.');addMessage('assistant','Response cancelled.');});
 $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
 document.querySelectorAll('.suggestion').forEach(btn => btn.addEventListener('click', () => { $('chatInput').value = btn.dataset.prompt; $('chatInput').focus(); }));
 

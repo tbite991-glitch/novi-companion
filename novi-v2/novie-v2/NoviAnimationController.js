@@ -145,6 +145,7 @@ export class NoviAnimationController {
   }
 
   _applyRootCurve(time) {
+    if(this.inPlace){this.armature.position.copy(this.rootBase);this.motionRoot.position.set(0,0,0);return;}
     const slot = this.slots.get(this.activeName);
     if (!slot?.rootInterpolant) return;
 
