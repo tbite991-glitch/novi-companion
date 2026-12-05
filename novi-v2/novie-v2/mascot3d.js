@@ -232,6 +232,7 @@
     void stage.offsetWidth;
     room.classList.add(`tap-${type}`);
     stage.classList.add(`tap-${type}`);
+    delete room.dataset.reaction;
     if (type === 'angry') room.dataset.reaction = 'angry';
     const file = reactionFiles[type] || reactionFiles.smile;
     const src = `${ROOT}${file}?v=${VERSION}`;

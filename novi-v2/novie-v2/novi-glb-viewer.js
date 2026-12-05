@@ -15,7 +15,7 @@ if (stage && sprite && window.WebGLRenderingContext) {
   const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; };
   const actionMap = { idle: 'Idle', walk: 'Walking', run: 'Running', dance: 'All_Night_Dance', wave: 'Agree_Gesture' };
   const spriteOnlyActions = new Set(['sit', 'work', 'sleep']);
-  const selectedAction = () => document.querySelector('.action-pill.selected')?.dataset.action || 'idle';
+  const selectedAction = () => stage.dataset.mascotAction || document.querySelector('.action-pill.selected')?.dataset.action || 'idle';
   const fallback = reason => {
     failed = true; stop(); selectRenderer('fallback');
     stage.dataset.modelStatus = 'fallback';
@@ -63,8 +63,7 @@ if (stage && sprite && window.WebGLRenderingContext) {
           return;
         }
         const name = actionMap[requested] || 'Idle';
-        selectRenderer('3d');
-        controller.play(name);
+        if (controller.play(name)) selectRenderer('3d'); else selectRenderer('sprite');
       }
       window.addEventListener('novi:action', e => showAction(e.detail?.action));
       // The v0.1.5 wave is intentionally a short four-frame interaction.

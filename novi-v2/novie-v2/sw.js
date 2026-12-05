@@ -1,12 +1,12 @@
-const CACHE = 'novi-v2-shell-v0.1.7-rc2';
+const CACHE = 'novi-v2-shell-v0.1.7-rc3';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=0.1.7-rc2',
-  './app.js?v=0.1.7-rc2',
+  './styles.css?v=0.1.7-rc3',
+  './app.js?v=0.1.7-rc3',
   './ai-worker.js',
-  './mascot3d.js?v=0.1.7-rc2',
-  './novi-glb-viewer.js?v=0.1.7-rc2',
+  './mascot3d.js?v=0.1.7-rc3',
+  './novi-glb-viewer.js?v=0.1.7-rc3',
   './NoviAnimationController.js',
   './novi-animation-manifest.json',
   './assets/models/novi-animated.glb',
@@ -29,7 +29,7 @@ const SHELL = [
   ...Array.from({length:8}, (_,i)=>`./assets/mascot/turntable/view-${String(i).padStart(2,'0')}.webp?v=0.1.5`)
 ];
 self.addEventListener('install', event => event.waitUntil(
-  caches.open(CACHE).then(async cache => { const optional = SHELL.filter(p=>p.includes('/assets/')); await cache.addAll(SHELL.filter(p=>!optional.includes(p))); await Promise.allSettled(optional.map(p=>cache.add(p))); }).then(() => self.skipWaiting())
+  caches.open(CACHE).then(async cache => { const optional = SHELL.filter(p=>p.includes('/assets/models/')); await cache.addAll(SHELL.filter(p=>!optional.includes(p))); await Promise.allSettled(optional.map(p=>cache.add(p))); }).then(() => self.skipWaiting())
 ));
 self.addEventListener('activate', event => event.waitUntil(
   caches.keys().then(keys => Promise.all(
@@ -50,7 +50,7 @@ self.addEventListener('fetch', event => {
     }).catch(async () => req.mode === 'navigate' ? (await caches.match('./index.html') || new Response('Offline', {status:503})) : new Response('Resource unavailable offline', {status:503,headers:{'Content-Type':'text/plain'}}))));
     return;
   }
-  if (url.hostname.endsWith('jsdelivr.net') || url.hostname.endsWith('cdnjs.cloudflare.com')) {
+  if (url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'cdnjs.cloudflare.com') {
     event.respondWith(caches.open(CACHE).then(async cache => {
       const hit = await cache.match(req);
       if (hit) return hit;

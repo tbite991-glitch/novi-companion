@@ -1,0 +1,23 @@
+name: Novi regression checks
+on:
+  pull_request:
+  push:
+    branches:
+      - 'development/**'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax checks
+        run: |
+          for file in novi-v2/novie-v2/*.js; do node --input-type=module --check < "$file"; done
+      - name: Regression pass one
+        run: node --test tests/novi-regression.test.mjs
+      - name: Regression pass two
+        run: node --test tests/novi-regression.test.mjs

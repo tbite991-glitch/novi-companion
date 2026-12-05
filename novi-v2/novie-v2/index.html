@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.1.7-rc2">
+  <link rel="stylesheet" href="./styles.css?v=0.1.7-rc3">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
   <title>Novi 2.0 — Your personal companion</title>
 </head>
@@ -52,6 +52,8 @@
           <div class="mascot-caption"><span class="mood-dot"></span><span id="mascotMood">Ready to help</span><span class="caption-sep">·</span><span id="characterMode">Everyday mode</span><button class="ambient-toggle" id="ambientToggle" type="button" aria-pressed="false">♫ Rest music off</button></div>
           <p class="turn-hint" id="turnHint">Drag to view Novi from the front, sides and back</p>
           <div class="action-row" id="actionRow">
+            <button data-action="idle" class="action-pill">Idle</button>
+            <button data-action="dance" class="action-pill">Dance</button>
             <button data-action="wave" class="action-pill"><span>👋</span> Wave</button>
             <button data-action="walk" class="action-pill"><span>🚶</span> Walk</button>
             <button data-action="run" class="action-pill"><span>🏃</span> Run</button>
@@ -122,8 +124,8 @@
     <nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" data-go="home"><span>⌂</span><small>Home</small></button><button class="nav-item" data-go="chat"><span>✧</span><small>Ask</small></button><button class="nav-item" data-go="files"><span>▤</span><small>Files</small></button><button class="nav-item" data-go="qr"><span>▦</span><small>Scan</small></button><button class="nav-item" data-go="tools"><span>⌘</span><small>Tools</small></button></nav>
     <div class="toast" id="toast" role="status"></div>
   </div>
-  <script src="./mascot3d.js?v=0.1.7-rc2" type="module"></script>
-  <script src="./novi-glb-viewer.js?v=0.1.7-rc2" type="module"></script>
-  <script src="./app.js?v=0.1.7-rc2" type="module"></script>
+  <script src="./mascot3d.js?v=0.1.7-rc3" type="module"></script>
+  <script src="./novi-glb-viewer.js?v=0.1.7-rc3" type="module"></script>
+  <script src="./app.js?v=0.1.7-rc3" type="module"></script>
 </body>
 </html>
