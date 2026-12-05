@@ -10,6 +10,8 @@ const WEBLLM_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.87/+
 const MODEL_LABEL = 'SmolLM2 360M · Quantised';
 let dbPromise;
 let modelWorker = null;
+let chatPending = false;
+function setChatPending(value) { chatPending = value; document.getElementById('sendChatBtn').disabled = value; }
 let modelReady = false;
 let modelInitPending = false;
 let lastAssistantText = '';
@@ -256,6 +258,7 @@ function ensureAIWorker() {
         toast(data.restored ? 'Novi’s saved AI has been reloaded.' : 'Novi’s local AI is ready on this device.');
       }
       if (data.type === 'reply') {
+        setChatPending(false);
         const answer = String(data.text || 'I could not create a reply.');
         lastAssistantText = answer;
         addMessage('assistant', answer);
@@ -266,6 +269,9 @@ function ensureAIWorker() {
         setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.');
       }
       if (data.type === 'error') {
+        if (data.stage === 'busy') return;
+        setChatPending(false);
+        if (data.stage === 'chat') { addMessage('assistant', data.message || 'Novi could not answer. Try again.'); return; }
         modelInitPending = false;
         $('modelProgress').classList.add('hidden');
         $('modelInstallBtn').disabled = false;
@@ -276,6 +282,7 @@ function ensureAIWorker() {
       }
     };
     modelWorker.onerror = event => {
+      setChatPending(false);
       modelInitPending = false;
       $('modelProgress').classList.add('hidden');
       $('modelInstallBtn').disabled = false;
@@ -332,11 +339,12 @@ async function installLocalModel() {
 }
 $('modelInstallBtn').addEventListener('click', installLocalModel);
 $('settingsModelBtn').addEventListener('click', () => go('chat'));
-$('unloadModelBtn').addEventListener('click', () => { if (modelWorker) { try { modelWorker.postMessage({ type: 'unload' }); } catch (_) {} modelWorker.terminate(); modelWorker = null; } modelInitPending = false; setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.'); toast('Local AI unloaded from memory.'); });
+$('unloadModelBtn').addEventListener('click', () => { setChatPending(false); if (modelWorker) { try { modelWorker.postMessage({ type: 'unload' }); } catch (_) {} modelWorker.terminate(); modelWorker = null; } modelInitPending = false; setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.'); toast('Local AI unloaded from memory.'); });
 function sendChat(text) {
+  if (chatPending) return;
   const prompt = String(text || '').trim(); if (!prompt) return;
   addMessage('user', prompt); $('chatInput').value = '';
-  if (modelReady && modelWorker) { modelWorker.postMessage({ type: 'chat', text: prompt }); return; }
+  if (modelReady && modelWorker) { setChatPending(true); modelWorker.postMessage({ type: 'chat', text: prompt }); return; }
   const local = localQuickAnswer(prompt);
   if (local) { lastAssistantText = local; addMessage('assistant', local); speak(local); return; }
   const fallback = localStorage.getItem(MODEL_CACHED_KEY) === 'true'

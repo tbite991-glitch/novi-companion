@@ -8,12 +8,15 @@ if (stage && sprite && window.WebGLRenderingContext) {
   canvas.setAttribute('aria-label', 'Animated 3D Novi character');
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:4;display:none;touch-action:pan-y';
   stage.appendChild(canvas);
-  let controller, renderer, raf = 0, last = 0;
+  let controller, renderer, raf = 0, last = 0, failed = false;
+  stage.dataset.renderer = 'sprite';
+  const selectRenderer = mode => { stage.dataset.renderer = mode; canvas.style.display = mode === '3d' ? 'block' : 'none'; sprite.style.display = mode === '3d' ? 'none' : 'block'; };
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; };
   const actionMap = { idle: 'Idle', walk: 'Walking', run: 'Running', dance: 'All_Night_Dance', wave: 'Agree_Gesture' };
   const spriteOnlyActions = new Set(['sit', 'work', 'sleep']);
   const selectedAction = () => document.querySelector('.action-pill.selected')?.dataset.action || 'idle';
   const fallback = reason => {
-    canvas.style.display = 'none'; sprite.style.display = 'block';
+    failed = true; stop(); selectRenderer('fallback');
     stage.dataset.modelStatus = 'fallback';
     console.warn('[Novi 3D] Keeping the image mascot fallback:', reason);
   };
@@ -35,29 +38,31 @@ if (stage && sprite && window.WebGLRenderingContext) {
       const bounds = new THREE.Box3().setFromObject(gltf.scene);
       const size = bounds.getSize(new THREE.Vector3());
       const center = bounds.getCenter(new THREE.Vector3());
-      gltf.scene.position.sub(center);
+      
       const height = Math.max(size.y, 0.1);
-      const fitScale = 2.65 / height;
+      const fitScale = 2.05 / height;
       gltf.scene.scale.setScalar(fitScale);
+      gltf.scene.position.copy(center).multiplyScalar(-fitScale);
       gltf.scene.rotation.y = 0;
-      controller = new NoviAnimationController({ THREE, scene, gltf });
+      controller = new NoviAnimationController({ THREE, scene, gltf, inPlace: true });
 
       const resize = () => {
         const rect = stage.getBoundingClientRect();
         renderer.setSize(Math.max(1, rect.width), Math.max(1, rect.height), false);
         camera.aspect = Math.max(1, rect.width) / Math.max(1, rect.height);
-        camera.position.z = Math.max(3.8, height * fitScale * 1.9);
+        camera.position.set(0, 0, Math.max(4.6, height * fitScale * 1.9 / Math.min(1, camera.aspect)));
         camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
       };
       new ResizeObserver(resize).observe(stage); resize();
       function showAction(requested) {
-        if (spriteOnlyActions.has(requested)) {
-          canvas.style.display = 'none'; sprite.style.display = 'block';
+        if (failed) return;
+        if (spriteOnlyActions.has(requested) || requested === 'relax') {
+          selectRenderer('sprite');
           controller.play('Idle');
           return;
         }
         const name = actionMap[requested] || 'Idle';
-        sprite.style.display = 'none'; canvas.style.display = 'block';
+        selectRenderer('3d');
         controller.play(name);
       }
       window.addEventListener('novi:action', e => showAction(e.detail?.action));
@@ -67,8 +72,9 @@ if (stage && sprite && window.WebGLRenderingContext) {
         if (e.detail?.action === 'wave') controller.play('Idle');
       });
       window.addEventListener('novi:reaction', e => {
-        if (e.detail?.type === 'angry') { canvas.style.display = 'none'; sprite.style.display = 'block'; return; }
-        sprite.style.display = 'none'; canvas.style.display = 'block';
+        if (failed) return;
+        if (e.detail?.type === 'angry') { selectRenderer('sprite'); return; }
+        selectRenderer('3d');
         if (e.detail?.type === 'laugh') controller.play('You_Groove');
         else if (e.detail?.type === 'smile') controller.play('Agree_Gesture');
       });
@@ -76,11 +82,17 @@ if (stage && sprite && window.WebGLRenderingContext) {
       showAction(selectedAction());
       stage.dataset.modelStatus = '3d-ready';
       const tick = now => {
+        raf = 0;
+        if (failed || document.hidden) { last = 0; return; }
         raf = requestAnimationFrame(tick);
+        if (stage.dataset.renderer !== '3d' || !stage.getClientRects().length || stage.closest('.page:not(.active)') || stage.closest('.turned:not(.reaction-visible)')) { last = 0; return; }
         const delta = last ? Math.min((now - last) / 1000, 0.05) : 0;
         last = now; controller.update(delta); renderer.render(scene, camera);
       };
-      raf = requestAnimationFrame(tick);
+      const resume = () => { if (!failed && !document.hidden && !raf) raf = requestAnimationFrame(tick); };
+      document.addEventListener('visibilitychange', () => document.hidden ? stop() : resume());
+      canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fallback('WebGL context lost'); });
+      resume();
     } catch (error) { fallback(error); }
   }
   boot();

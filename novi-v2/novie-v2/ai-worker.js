@@ -1,6 +1,7 @@
 let engine = null;
 let ready = false;
 let loading = false;
+let generating = false;
 let activeModelId = '';
 let conversation = [];
 
@@ -66,21 +67,23 @@ self.onmessage = async (event) => {
     if (!ready || !engine) { post('error', { stage: 'chat', message: 'The local model is not loaded. Tap “Load saved AI” in Model Manager.' }); return; }
     const text = String(data.text || '').trim().slice(0, 4000);
     if (!text) return;
+    if (generating) { post('error', { stage:'busy', message:'Novi is already answering.' }); return; }
+    generating = true;
+    const previous = conversation;
     try {
-      conversation.push({ role: 'user', content: text });
-      if (conversation.length > MAX_HISTORY_MESSAGES + 1) conversation = [conversation[0], ...conversation.slice(-(MAX_HISTORY_MESSAGES))];
+      const pending = [previous[0], ...previous.slice(1).slice(-(MAX_HISTORY_MESSAGES - 2)), {role:'user',content:text}];
       const response = await engine.chat.completions.create({
-        messages: conversation,
+        messages: pending,
         temperature: 0.55,
         top_p: 0.9,
         max_tokens: 320
       });
       const answer = String(response.choices?.[0]?.message?.content || '').trim() || 'I could not produce a response. Please try asking in a different way.';
-      conversation.push({ role: 'assistant', content: answer });
+      conversation = [...pending, { role: 'assistant', content: answer }];
       post('reply', { text: answer });
     } catch (error) {
       post('error', { stage: 'chat', message: error?.message || 'Novi could not generate a reply.' });
-    }
+    } finally { generating = false; }
   }
 
   if (data.type === 'unload') {

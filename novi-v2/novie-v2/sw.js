@@ -1,12 +1,12 @@
-const CACHE = 'novi-v2-shell-v0.1.6';
+const CACHE = 'novi-v2-shell-v0.1.7-rc1';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=0.1.6',
-  './app.js?v=0.1.6',
+  './styles.css?v=0.1.7-rc1',
+  './app.js?v=0.1.7-rc1',
   './ai-worker.js',
   './mascot3d.js?v=0.1.5',
-  './novi-glb-viewer.js?v=0.1.6',
+  './novi-glb-viewer.js?v=0.1.7-rc1',
   './NoviAnimationController.js',
   './novi-animation-manifest.json',
   './assets/models/novi-animated.glb',
@@ -47,7 +47,7 @@ self.addEventListener('fetch', event => {
         caches.open(CACHE).then(cache => cache.put(req, copy));
       }
       return res;
-    }).catch(() => caches.match('./index.html'))));
+    }).catch(async () => req.mode === 'navigate' ? (await caches.match('./index.html') || new Response('Offline', {status:503})) : new Response('Resource unavailable offline', {status:503,headers:{'Content-Type':'text/plain'}}))));
     return;
   }
   if (url.hostname.endsWith('jsdelivr.net') || url.hostname.endsWith('cdnjs.cloudflare.com')) {

@@ -340,3 +340,11 @@ body.night-mode .mascot-room { border-color:#7d8fb344 !important; }
 .mascot-room.turned:not(.reaction-visible) #novi3dCanvas { display:none !important; }
 .mascot-room.turned:not(.reaction-visible) #mascot { display:block !important; }
 .mascot-stage[data-model-status="fallback"] #mascot { display:block !important; }
+
+/* RC1: exactly one visible character; turntable remains an input surface. */
+#mascotStage[data-renderer="3d"] #mascot,
+#mascotStage[data-renderer="3d"] .relax-scene { display:none !important; }
+#mascotStage:not([data-renderer="3d"]) #novi3dCanvas { display:none !important; }
+.mascot-room.turned:not(.reaction-visible) #mascotStage[data-renderer="3d"] #mascot { display:block !important; }
+.action-row { flex-wrap:wrap; overflow:visible; }
+.mascot-caption { flex-wrap:wrap; }
