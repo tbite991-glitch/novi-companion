@@ -348,3 +348,14 @@ body.night-mode .mascot-room { border-color:#7d8fb344 !important; }
 .mascot-room:is(.mode-sit,.mode-relax) #mascotStage .season-outfit { display:none !important; }
 .action-row { flex-wrap:wrap; overflow:visible; }
 .mascot-caption { flex-wrap:wrap; }
+
+/* RC4: remove decorative layers that duplicate the baked character and props. */
+#mascotStage .typing-hands,#mascotStage .laptop-prop,#mascotStage .sofa,#mascotStage .season-outfit,#mascotStage .relax-scene,#mascotStage .sparkle {display:none!important;}
+#mascotStage:not([data-renderer="3d"]) #mascot {display:block!important;opacity:1!important;filter:none!important;max-height:90%;max-width:90%;object-fit:contain;}
+#mascotStage[data-renderer="3d"] #mascotTurntable {display:none!important;}
+#mascotStage[data-renderer="3d"] #novi3dCanvas {display:block!important;}
+#mascotStage {height:clamp(240px,76vw,330px)!important;min-height:0!important;}
+.mascot-room:before {pointer-events:none;z-index:0;}
+.mascot-caption,.action-row,.turn-hint {position:relative;z-index:10;opacity:1;color:#e9cbae;}
+body.night-mode .action-pill {color:#f4e4cf;opacity:1;}
+body.night-mode .action-pill.selected {color:#432c20;background:#f4dfc8;}

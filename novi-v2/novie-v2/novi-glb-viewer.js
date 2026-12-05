@@ -30,7 +30,7 @@ if (stage && sprite && window.WebGLRenderingContext) {
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+      const camera = new THREE.OrthographicCamera(-1.5,1.5,1.5,-1.5,0.01,100);
       camera.position.set(0, 1.0, 5.4);
       scene.add(new THREE.HemisphereLight(0xffe6c7, 0x493020, 2.0));
       const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 5, 4); scene.add(key);
@@ -50,8 +50,10 @@ if (stage && sprite && window.WebGLRenderingContext) {
       const resize = () => {
         const rect = stage.getBoundingClientRect();
         renderer.setSize(Math.max(1, rect.width), Math.max(1, rect.height), false);
-        camera.aspect = Math.max(1, rect.width) / Math.max(1, rect.height);
-        camera.position.set(0, 0, Math.max(4.6, height * fitScale * 1.9 / Math.min(1, camera.aspect)));
+        const aspect = Math.max(1, rect.width) / Math.max(1, rect.height);
+        const half = Math.max(1.48, 1.35/aspect);
+        camera.left=-half*aspect; camera.right=half*aspect; camera.top=half; camera.bottom=-half;
+        camera.position.set(0,0,8);
         camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
       };
       new ResizeObserver(resize).observe(stage); resize();

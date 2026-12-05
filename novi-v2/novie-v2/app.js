@@ -12,8 +12,11 @@ let dbPromise;
 let modelWorker = null;
 let chatPending = false;
 let chatWatchdog = 0;
+let thinkingRow = null;
 function setChatPending(value) {
-  clearTimeout(chatWatchdog); chatPending=value; document.getElementById('sendChatBtn').disabled=value;
+  clearTimeout(chatWatchdog); chatPending=value;
+  if(thinkingRow) { thinkingRow.remove(); thinkingRow=null; }
+  if(value) { const p=addMessage('assistant','Thinking on your device…'); thinkingRow=p.closest('.message'); thinkingRow.setAttribute('role','status'); } document.getElementById('sendChatBtn').disabled=value;
   if(value) chatWatchdog=setTimeout(()=>{ modelWorker?.terminate(); modelWorker=null; setChatPending(false); modelInitPending=false; setModelStatus(false,'AI response timed out. Load saved AI to retry.'); addMessage('assistant','The local AI took too long. Please reload the saved model and retry.'); },180000);
 }
 let modelReady = false;
@@ -213,6 +216,7 @@ function addMessage(role, text) {
 }
 function localQuickAnswer(text) {
   const q = text.toLowerCase();
+  if (/^(hi|hello|hey|namaste)[!.\s]*$/.test(q.trim())) return 'Hi! I’m Novi. How can I help you today?';
   const now = new Date();
   if (/\b(time|date|day|today)\b/.test(q)) return `It’s ${new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}).format(now)} on your device.`;
   if (/\b(privacy|where.*file|upload.*file|file.*upload)\b/.test(q)) return 'Your selected document index stays in this browser’s local storage. Novi does not upload those documents to a server. You can clear the index from Find a file at any time.';
@@ -356,9 +360,9 @@ function sendChat(text) {
   if (chatPending) return;
   const prompt = String(text || '').trim(); if (!prompt) return;
   addMessage('user', prompt); $('chatInput').value = '';
-  if (modelReady && modelWorker) { setChatPending(true); modelWorker.postMessage({ type: 'chat', text: prompt }); return; }
   const local = localQuickAnswer(prompt);
   if (local) { lastAssistantText = local; addMessage('assistant', local); speak(local); return; }
+  if (modelReady && modelWorker) { setChatPending(true); try { modelWorker.postMessage({ type:'chat',text:prompt }); } catch (_) { setChatPending(false); addMessage('assistant','Could not reach the local AI. Reload the saved model and try again.'); } return; }
   const fallback = localStorage.getItem(MODEL_CACHED_KEY) === 'true'
     ? 'My AI model is saved on this phone but is not loaded into memory yet. Open Model Manager and tap “Load saved AI”. You can do this without internet.'
     : 'I can answer a few built-in questions right now. To generate fuller answers offline, open Model Manager and download the local AI once while connected to the internet.';

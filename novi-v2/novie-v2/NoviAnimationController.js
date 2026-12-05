@@ -69,7 +69,7 @@ export class NoviAnimationController {
       const source = sourceClips.find((clip) => clip.name === name);
       if (!source) continue;
 
-      const rootTrack = config[name].rootMotion
+      const rootTrack = (config[name].rootMotion || this.inPlace)
         ? source.tracks.find((track) => track.name.endsWith(`${ROOT_NODE_NAME}.position`))
         : null;
       const bodyTracks = source.tracks
@@ -152,7 +152,7 @@ export class NoviAnimationController {
     const value = slot.rootInterpolant.evaluate(clampedTime);
     this.armature.position.set(
       this.rootBase.x + (this.inPlace ? 0 : value[0] - slot.rootStart.x),
-      this.rootBase.y + value[1] - slot.rootStart.y,
+      this.rootBase.y + (this.inPlace ? 0 : value[1] - slot.rootStart.y),
       this.rootBase.z + (this.inPlace ? 0 : value[2] - slot.rootStart.z)
     );
   }

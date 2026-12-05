@@ -1,12 +1,12 @@
-const CACHE = 'novi-v2-shell-v0.1.7-rc3';
+const CACHE = 'novi-v2-shell-v0.1.7-rc4';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=0.1.7-rc3',
-  './app.js?v=0.1.7-rc3',
+  './styles.css?v=0.1.7-rc4',
+  './app.js?v=0.1.7-rc4',
   './ai-worker.js',
-  './mascot3d.js?v=0.1.7-rc3',
-  './novi-glb-viewer.js?v=0.1.7-rc3',
+  './mascot3d.js?v=0.1.7-rc4',
+  './novi-glb-viewer.js?v=0.1.7-rc4',
   './NoviAnimationController.js',
   './novi-animation-manifest.json',
   './assets/models/novi-animated.glb',
