@@ -16,8 +16,8 @@ jobs:
           node-version: '22'
       - name: JavaScript syntax checks
         run: |
-          for file in novi-v2/novie-v2/*.js; do node --input-type=module --check < "$file"; done
+          for file in novi-v2/novie-v2/*.js novi-v2/novie-v2/*.mjs; do node --input-type=module --check < "$file"; done
       - name: Regression pass one
-        run: node --test tests/novi-regression.test.mjs
+        run: node --test tests/*.test.mjs
       - name: Regression pass two
-        run: node --test tests/novi-regression.test.mjs
+        run: node --test tests/*.test.mjs

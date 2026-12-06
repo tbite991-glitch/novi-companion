@@ -177,14 +177,29 @@ export function createMascotRig(THREE, { scene, animations }, outfit = 'classic'
       }
     }
   });
+  const hipTrackName = hips.name + '.position';
   for (const clip of animations) {
-    if (clip.name === 'face_blink' || clip.name === 'wave') continue;
-    slots.set(clip.name, { duration: clip.duration, action: mixer.clipAction(clip) });
+    if (clip.name === 'face_blink') continue;
+    let playback = clip;
+    if (clip.name === 'walk' || clip.name === 'run') {
+      const hipTrack = clip.tracks.find(track => track.name === hipTrackName);
+      const motionEnd = hipTrack?.times.at(-1);
+      if (motionEnd > 0 && motionEnd < clip.duration) {
+        // Constant prop visibility keys can extend past the authored gait cycle.
+        playback = clip.clone();
+        playback.duration = motionEnd;
+      }
+    }
+    slots.set(clip.name, { duration: playback.duration, action: mixer.clipAction(playback) });
   }
   const faceMaterials = new Map();
+  const outfitMaps = new Set();
   if (angryFaceMap) {
     for (const face of faces) {
-      for (const material of [].concat(face.material)) faceMaterials.set(material, material.map);
+      for (const material of [].concat(face.material)) {
+        faceMaterials.set(material, material.map);
+        if (material.map) outfitMaps.add(material.map);
+      }
     }
   }
   let active, activeName = 'idle', reaction, reactionAt = 0, text = '', speechAt = 0, speechIndex = 0;
@@ -223,6 +238,13 @@ export function createMascotRig(THREE, { scene, animations }, outfit = 'classic'
       next.play();
       active = next;
       return true;
+    },
+    setOutfitMap(map) {
+      outfitMaps.add(map);
+      for (const material of faceMaterials.keys()) {
+        faceMaterials.set(material, map);
+        if (reaction !== 'annoyed') material.map = map;
+      }
     },
     express(type) {
       for (const [material, originalMap] of faceMaterials) {
@@ -292,7 +314,7 @@ export function createMascotRig(THREE, { scene, animations }, outfit = 'classic'
       mixer.uncacheRoot(scene);
       const resources = new Set();
       if (angryFaceMap) resources.add(angryFaceMap);
-      for (const map of faceMaterials.values()) if (map) resources.add(map);
+      for (const map of outfitMaps) resources.add(map);
       motionRoot.traverse(node => {
         if (node.geometry) resources.add(node.geometry);
         if (node.skeleton) resources.add(node.skeleton);
