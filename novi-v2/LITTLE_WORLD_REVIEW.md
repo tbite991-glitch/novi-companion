@@ -9,6 +9,8 @@ This release candidate is based on `ec3ac84`. A preview served on a separate ori
 - Start the PWA with `python3 -m http.server 3000 --directory novi-v2/novie-v2`. Open `http://localhost:3000/`. Use HTTPS for camera, location and service workers on a remote phone.
 - In `novi-v2/android-companion`, use JDK 17, Gradle 8.9 and Android SDK 35. Run `gradle assembleDebug`. The output is `app/build/outputs/apk/debug/app-debug.apk`.
 
+- Place the APK intended for the current web environment at `novie-v2/downloads/novi-android.apk` when packaging the app. Settings links directly to that file. Preview APKs can use `-PnoviPreviewUrl`; the public app must use an APK that targets the public PWA.
+
 ## Validation checklist
 
 | Area | Status | Evidence and remaining work |

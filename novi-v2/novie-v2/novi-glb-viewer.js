@@ -1,6 +1,6 @@
 import { createLittleWorld } from './little-world.js';
 import { createWorldMusic } from './world-music.js';
-import { createMascotRig } from './novi-mascot-rig.js?v=little-world-4';
+import { createMascotRig } from './novi-mascot-rig.js?v=little-world-7';
 const stage=document.getElementById('mascotStage'), sprite=document.getElementById('mascot'), room=document.getElementById('mascotRoom');
 const poses={idle:'idle',walk:'walk',run:'run',wave:'wave',remix:'dance_alt',dance:'dance',sit:'relax',relax:'relax',work:'work',sleep:'sleep'};
 const canvas=document.createElement('canvas'); canvas.id='novi3dCanvas'; canvas.hidden=true; canvas.setAttribute('aria-label','Animated Novi'); stage.append(canvas);

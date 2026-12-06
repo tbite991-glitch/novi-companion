@@ -1,4 +1,4 @@
-const CACHE = 'novi-v2-shell-vlittle-world-4';
+const CACHE = 'novi-v2-shell-vlittle-world-7';
 const RUNTIME_CACHE = 'novi-v2-runtime-v1';
 const isRuntime = url => url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'cdnjs.cloudflare.com';
 const SHELL = [
@@ -9,16 +9,17 @@ const SHELL = [
   './reaction-voice.js',
   './vendor/zxing/index.min.js',
   './mileage.mjs',
+  './planner.js',
   './assets/audio/dance.ogg',
   './assets/audio/relax.ogg',
   './assets/fonts/nunito-latin.woff2',
-  './styles.css?v=little-world-4',
-  './app.js?v=little-world-4',
-  './ai-worker.js?v=little-world-4',
+  './styles.css?v=little-world-7',
+  './app.js?v=little-world-7',
+  './ai-worker.js?v=little-world-7',
   './ai-cpu.js',
-  './novi-glb-viewer.js?v=little-world-4',
+  './novi-glb-viewer.js?v=little-world-7',
   './assets/models/Novi_Walk_Run.glb',
-  './novi-mascot-rig.js?v=little-world-4',
+  './novi-mascot-rig.js?v=little-world-7',
   './novi-outfit-details.js',
   './vendor/three/build/three.module.js',
   './vendor/qrcodejs/qrcode.min.js',

@@ -1,3 +1,4 @@
+import { setupPlanner, plannerHelp } from './planner.js';
 import { createReactionVoice } from './reaction-voice.js';
 import { setupMileage } from './mileage.mjs';
 const $ = (id) => document.getElementById(id);
@@ -11,6 +12,7 @@ const MODEL_CACHED_KEY = 'novi-model-installed';
 const MODEL_LABEL = 'SmolLM2 360M · Quantised';
 let dbPromise;
 let modelWorker = null;
+let queuedPrompt = null;
 let chatPending = false;
 let chatWatchdog = 0;
 let thinkingRow = null;
@@ -27,7 +29,7 @@ let modelStallTimer;
 let gpuSetupFailed = false;
 function finishInit() {
   clearTimeout(modelStallTimer); clearTimeout(initTimer); modelInitPending=false; $('cancelModelBtn').classList.add('hidden'); }
-function abortInit() { ++initGeneration; finishInit(); modelWorker?.terminate(); modelWorker=null; }
+function abortInit() { queuedPrompt = null; ++initGeneration; finishInit(); modelWorker?.terminate(); modelWorker=null; }
 let lastAssistantText = '';
 let cameraStream = null;
 let scanLoop = 0;
@@ -293,7 +295,7 @@ function localQuickAnswer(text) {
   const q = text.toLowerCase();
   if (/^(hi|hello|hey|namaste)[!.\s]*$/.test(q.trim())) return 'Hi! I’m Novi. How can I help you today?';
   const now = new Date();
-  if (/\b(time|date|day|today)\b/.test(q)) return `It’s ${new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}).format(now)} on your device.`;
+  if (/^(?:what(?:’s|'s| is) (?:(?:the |today(?:’s|'s|s) )?(?:time|date)|today)|what (?:day|time) is it|current time|today(?:’s|'s|s) date)[?.!]*$/.test(q.trim())) return `It’s ${new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}).format(now)} on your device.`;
   if (/\b(privacy|where.*file|upload.*file|file.*upload)\b/.test(q)) return 'Your selected document index stays in this browser’s local storage. Novi does not upload those documents to a server. You can clear the index from Find a file at any time.';
   if (/\b(qr|scan)\b/.test(q)) return 'Open Scan in the bottom bar, tap Start camera, and point the camera at the QR code. Novi will preview the result before opening a link.';
   if (/\b(local ai|offline|model)\b/.test(q)) return `Novi’s offline AI model is ${modelReady ? 'loaded and ready' : 'not loaded yet'}. Open Model Manager and download it once while online; later conversations can run on-device if this browser supports local AI.`;
@@ -321,7 +323,7 @@ function setModelStatus(ready, text) {
 }
 function ensureAIWorker() {
   if (!modelWorker) {
-    modelWorker = new Worker('./ai-worker.js?v=little-world-4', { type: 'module' });
+    modelWorker = new Worker('./ai-worker.js?v=little-world-7', { type: 'module' });
     const owner = modelWorker;
     modelWorker.onmessage = event => {
       if (modelWorker !== owner) return;
@@ -348,6 +350,11 @@ function ensureAIWorker() {
         localStorage.setItem('novi-ai-backend',data.backend === 'cpu' ? 'cpu' : 'gpu');
         $('modelProgress').classList.add('hidden');
         setModelStatus(true, `Local model ready (${data.modelId || MODEL_LABEL}). Prompts stay on this device.`);
+        if (queuedPrompt) {
+          const prompt = queuedPrompt;
+          queuedPrompt = null;
+          requestAI(prompt);
+        }
         toast(data.restored ? 'Novi’s saved AI has been reloaded.' : 'Novi’s local AI is ready on this device.');
       }
       if (data.type === 'delta' && thinkingRow) {
@@ -366,10 +373,11 @@ function ensureAIWorker() {
         setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.');
       }
       if (data.type === 'error') {
-        if (data.stage === 'busy') return;
+        if (data.stage === 'busy') { setChatPending(false); return; }
         setChatPending(false);
         if (data.stage === 'chat') { addMessage('assistant', data.message || 'Novi could not answer. Try again.'); return; }
         if (data.backend === 'gpu') gpuSetupFailed = true;
+        failQueuedPrompt();
         finishInit();
         $('modelProgress').classList.add('hidden');
         $('modelInstallBtn').disabled = false;
@@ -382,6 +390,7 @@ function ensureAIWorker() {
     modelWorker.onerror = event => {
       if (modelWorker !== owner) return;
       setChatPending(false);
+      failQueuedPrompt();
       finishInit();
       $('modelProgress').classList.add('hidden');
       $('modelInstallBtn').disabled = false;
@@ -401,6 +410,7 @@ function armModelStallTimer() {
   modelStallTimer = setTimeout(() => {
     if (!modelInitPending) return;
     if (setupBackend === 'gpu') gpuSetupFailed = true;
+    failQueuedPrompt();
     abortInit();
     $('modelProgress').classList.add('hidden');
     setModelStatus(false, 'AI setup stopped responding. Check your connection and try again. Basic help is still available.');
@@ -412,6 +422,7 @@ async function installLocalModel() {
   if (modelReady) { toast('Novi’s local AI is already ready.'); return; }
   const cached = localStorage.getItem(MODEL_CACHED_KEY) === 'true';
   if (!navigator.onLine && !cached) {
+    failQueuedPrompt();
     toast('Connect once to download the model. After that, Novi can reload it offline.');
     return;
   }
@@ -421,7 +432,7 @@ async function installLocalModel() {
     setupBackend = undefined;
     armModelStallTimer();
     $('cancelModelBtn').classList.remove('hidden');
-    initTimer = setTimeout(() => { abortInit(); $('modelProgress').classList.add('hidden'); setModelStatus(false,'AI loading timed out. Try loading again.'); }, 600000);
+    initTimer = setTimeout(() => { failQueuedPrompt(); abortInit(); $('modelProgress').classList.add('hidden'); setModelStatus(false,'AI loading timed out. Try loading again.'); }, 600000);
     $('modelInstallBtn').disabled = true;
     $('aiStatusText').textContent = 'Checking this device for local AI…';
     $('modelProgress').classList.remove('hidden');
@@ -444,11 +455,15 @@ async function installLocalModel() {
     }
     if (generation !== initGeneration) return;
     const worker = ensureAIWorker();
-    const history = await dbAll('chat').catch(() => []);
+    const history = (await dbAll('chat').catch(() => []))
+      .filter(item => ['user', 'assistant'].includes(item.role) && typeof item.text === 'string'
+        && (item.role !== 'assistant' || !/^(?:Basic help ·|I can answer a few built-in questions)/.test(item.text)));
     if (generation !== initGeneration) return;
-    worker.postMessage({ type: 'init', backend, history: history.filter(item => ['user','assistant'].includes(item.role) && typeof item.text === 'string').slice(-10), modelId: localStorage.getItem('novi-model-id') || MODEL_ID, cached:cachedForBackend, online: navigator.onLine });
+    if (queuedPrompt && history.at(-1)?.role === 'user' && history.at(-1).text === queuedPrompt) history.pop();
+    worker.postMessage({ type: 'init', backend, history: history.slice(-10), modelId: localStorage.getItem('novi-model-id') || MODEL_ID, cached:cachedForBackend, online: navigator.onLine });
   } catch (error) {
     if (generation !== initGeneration) return;
+    failQueuedPrompt();
     finishInit();
     $('modelInstallBtn').disabled = false;
     $('modelProgress').classList.add('hidden');
@@ -459,23 +474,53 @@ async function installLocalModel() {
 }
 $('modelInstallBtn').addEventListener('click', installLocalModel);
 $('cancelModelBtn').addEventListener('click', () => {
+  if (queuedPrompt) addMessage('assistant', 'Setup canceled. Send your question again when you’re ready.');
   abortInit();
   $('modelProgress').classList.add('hidden');
   setModelStatus(false,'Setup canceled. Tap Set up AI or Load saved AI to try again.');
 });
 $('settingsModelBtn').addEventListener('click', () => go('chat'));
 $('unloadModelBtn').addEventListener('click', () => { setChatPending(false); abortInit(); setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.'); toast('Local AI unloaded from memory.'); });
+const planner = setupPlanner($('plannerList'), text => {
+  addMessage('assistant', text);
+  toast(text);
+});
+function failQueuedPrompt() {
+  if (!queuedPrompt) return;
+  queuedPrompt = null;
+  addMessage('assistant', 'I couldn’t load the saved AI for that question. Check the Model Manager message above and try again.');
+}
+function requestAI(prompt) {
+  setChatPending(true);
+  try {
+    modelWorker.postMessage({ type:'chat', text:prompt });
+  } catch {
+    setChatPending(false);
+    abortInit();
+    setModelStatus(false, 'The local AI stopped. Load saved AI to retry.');
+    addMessage('assistant', 'Could not reach the local AI. Load saved AI and try again.');
+  }
+}
 function sendChat(text) {
   if (chatPending) return;
-  const prompt = String(text || '').trim(); if (!prompt) return;
-  addMessage('user', prompt); $('chatInput').value = '';
-  const local = localQuickAnswer(prompt);
+  const prompt = String(text || '').trim();
+  if (!prompt) return;
+  addMessage('user', prompt);
+  $('chatInput').value = '';
+  let local;
+  try { local = planner.handle(prompt) || localQuickAnswer(prompt); }
+  catch { local = 'Novi couldn’t access tasks and reminders in this browser.'; }
   if (local) { lastAssistantText = local; addMessage('assistant', local); speak(local); return; }
-  if (modelReady && modelWorker) { setChatPending(true); try { modelWorker.postMessage({ type:'chat',text:prompt }); } catch (_) { setChatPending(false); addMessage('assistant','Could not reach the local AI. Reload the saved model and try again.'); } return; }
-  const fallback = localStorage.getItem(MODEL_CACHED_KEY) === 'true'
-    ? 'My AI model is saved on this phone but is not loaded into memory yet. Open Model Manager and tap “Load saved AI”. You can do this without internet.'
-    : 'I can answer a few built-in questions right now. To generate fuller answers offline, open Model Manager and download the local AI once while connected to the internet.';
-  lastAssistantText = fallback; addMessage('assistant', 'Basic help · ' + fallback);
+  if (modelReady && modelWorker) { requestAI(prompt); return; }
+  if (modelInitPending || localStorage.getItem(MODEL_CACHED_KEY) === 'true') {
+    queuedPrompt = prompt;
+    addMessage('assistant', 'I’ll answer your latest question when the local AI finishes loading.', {save:false});
+    if (!modelInitPending) void installLocalModel();
+    return;
+  }
+  const fallback = 'Basic help · ' + plannerHelp + ' For general questions, tap Download AI.';
+  lastAssistantText = fallback;
+  addMessage('assistant', fallback);
 }
 $('cancelChatBtn').addEventListener('click',()=>{if(!chatPending)return;abortInit();setChatPending(false);setModelStatus(false,'Response cancelled. Load saved AI to continue.');addMessage('assistant','Response cancelled.');});
 $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
@@ -754,8 +799,29 @@ $('weatherLocationBtn').addEventListener('click', () => {
 const savedCity=localStorage.getItem('novi-city');if(savedCity&&[...$('citySelect').options].some(o=>o.value===savedCity))$('citySelect').value=savedCity;
 let cachedWeather={}; try { cachedWeather=JSON.parse(localStorage.getItem('novi-weather')||'{}')||{}; } catch (_) {}if(cachedWeather.temperature!==undefined)showWeather(cachedWeather,!navigator.onLine);
 
-$('exportDataBtn').addEventListener('click',async()=>{const payload={documents:await dbAll('documents'),notes:await dbAll('notes'),qrHistory:await dbAll('qrHistory'),chat:await dbAll('chat'),exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='novi-local-backup.json';a.click();URL.revokeObjectURL(url);});
-$('clearAllDataBtn').addEventListener('click',async()=>{if(!confirm('Erase Novi’s local documents index, notes and QR history from this browser? Original files on your phone will not be deleted.'))return;for(const name of ['documents','notes','qrHistory','chat'])await dbClear(name);selectedFiles.clear();$('fileSearch').value='';renderFileResults('');renderQrHistory();toast('Novi local data erased.');});
+$('shareNovi').addEventListener('click', async () => {
+  const title = 'Novi 2.0 · Little World';
+  const url = new URL('./', location.href).href;
+  const status = $('shareNoviStatus');
+  status.hidden = true;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, text: title, url });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(`${title}\n${url}`);
+    status.textContent = 'Novi’s name and link copied.';
+  } catch {
+    status.textContent = url;
+  }
+  status.hidden = false;
+});
+$('exportDataBtn').addEventListener('click',async()=>{const payload={documents:await dbAll('documents'),notes:await dbAll('notes'),qrHistory:await dbAll('qrHistory'),chat:await dbAll('chat'),planner:planner.read(),exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='novi-local-backup.json';a.click();URL.revokeObjectURL(url);});
+$('clearAllDataBtn').addEventListener('click',async()=>{if(!confirm('Erase Novi’s local documents index, notes and QR history from this browser? This also erases Novi’s chat, tasks and reminders. Original files on your phone will not be deleted.'))return;for(const name of ['documents','notes','qrHistory','chat'])await dbClear(name);planner.clear();selectedFiles.clear();$('fileSearch').value='';renderFileResults('');renderQrHistory();toast('Novi local data erased.');});
 
 async function startup() {
   updateConnection();

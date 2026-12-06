@@ -602,3 +602,74 @@ body[data-environment="night"] .world-stars {
 #homePage .eyebrow { color:var(--primary); }
 html { scroll-padding-top:70px; scroll-padding-bottom:100px; }
 #worldMusic { scroll-margin-block:12px 98px; margin-bottom:.42rem; }
+
+/* Keep settings readable against every world backdrop. */
+#mainContent #morePage {
+  --paper: #fbfcff;
+  --ink: #192d49;
+  --muted: #3b4e66;
+  --line: #75859a;
+  color-scheme: light;
+}
+body[data-environment="night"] #mainContent #morePage {
+  --paper: #1c2a42;
+  --ink: #f5f8ff;
+  --muted: #d2deee;
+  --line: #8194ae;
+  color-scheme: dark;
+}
+#morePage .page-heading {
+  background: var(--paper);
+  border-radius: 18px;
+  padding: 14px;
+}
+#morePage .page-heading h1 { font-family: inherit; font-size: 1.75rem; line-height: 1.2; }
+#morePage .eyebrow { color: var(--muted); font-size: .8125rem; }
+#morePage .back-btn { width: 44px; height: 44px; border-color: var(--line); }
+#morePage .settings-card { padding: 1rem; margin-block: .75rem; }
+#morePage .settings-card h2 { font: 800 1.25rem/1.25 Nunito, system-ui, sans-serif; }
+#morePage :is(.page-sub, .settings-card p, .privacy-list, .settings-card label) {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+#morePage .settings-card label { color: var(--ink); font-weight: 700; }
+#morePage .world-settings label:has(select) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1.3fr);
+}
+#morePage label:has(input[type="checkbox"]) {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: .7rem;
+  min-height: 48px;
+}
+#morePage input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  margin: 0;
+  accent-color: #375b86;
+}
+#morePage :is(select, .settings-card button, .apk-download) {
+  min-height: 48px;
+  font-size: 1rem;
+}
+#morePage select { max-width: 100%; padding-inline: .65rem; }
+#morePage :is(select, button, a, input):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+#morePage .danger-btn { color: #8b2828; background: #fff0ef; border-color: #ae6969; }
+#morePage .apk-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+#morePage .build-note { font-size: .875rem; color: var(--ink); }
+#mainContent .chat-planner { font-size: 1rem; }
+.chat-planner summary { cursor: pointer; font-weight: 800; min-height: 40px; }
+#mainContent .chat-planner p { font-size: .95rem; }
+.chat-planner :is(ul,li) { padding-inline-start: 1rem; }
+#plannerList button { margin-inline-start: .5rem; min-height: 44px; font-size: .9rem; }

@@ -105,7 +105,7 @@ self.onmessage = async (event) => {
   }
 
   if (data.type === 'chat') {
-    if (!ready || (!engine && !cpuEngine)) { post('error', { stage: 'chat', message: 'The local model is not loaded. Tap “Load saved AI” in Model Manager.' }); return; }
+    if (!ready || (!engine && !cpuEngine)) { post('error', { stage: 'model-lost', message: 'The local model is not loaded. Tap “Load saved AI” in Model Manager.' }); return; }
     const text = String(data.text || '').trim().slice(0, 4000);
     if (!text) return;
     if (generating) { post('error', { stage:'busy', message:'Novi is already answering.' }); return; }
