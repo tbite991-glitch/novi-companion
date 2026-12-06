@@ -20,13 +20,13 @@ test('offline missing assets return 503 rather than HTML',async()=>{
  assert.equal((await result).status,503);
 });
 test('all five GLBs expose the body and facial controls used by the viewer',()=>{
- for(const outfit of ['Motion_Refit','Summer','Monsoon','Autumn','Winter']) {
+ for(const outfit of ['Walk_Run','Summer','Monsoon','Autumn','Winter']) {
   const model=fs.readFileSync(new URL('../novi-v2/novie-v2/assets/models/Novi_'+outfit+'.glb',import.meta.url));
   assert.equal(model.toString('ascii',0,4),'glTF');
   assert.equal(model.readUInt32LE(8),model.length);
   const gltf=JSON.parse(model.toString('utf8',20,20+model.readUInt32LE(12)));
   const clips=gltf.animations.map(clip=>clip.name);
-  if(outfit==='Motion_Refit') assert.ok(clips.includes('dance_alt'));
+  if(outfit==='Walk_Run') assert.ok(clips.includes('dance_alt'));
   for(const name of ['idle','walk','run','relax','work','sleep','dance'])
    assert.ok(clips.includes(name),outfit+' '+name);
   const targets=gltf.meshes.flatMap(mesh=>mesh.extras?.targetNames || []);

@@ -1,4 +1,4 @@
-import { createMascotRig } from './novi-mascot-rig.js?v=0.1.7-rc16';
+import { createMascotRig } from './novi-mascot-rig.js?v=0.1.7-rc17';
 const stage=document.getElementById('mascotStage'), sprite=document.getElementById('mascot'), room=document.getElementById('mascotRoom');
 const poses={idle:'idle',walk:'walk',run:'run',remix:'dance',dance:'dance',sit:'relax',relax:'relax',work:'work',sleep:'sleep'};
 const canvas=document.createElement('canvas'); canvas.id='novi3dCanvas'; canvas.hidden=true; canvas.setAttribute('aria-label','Animated Novi'); stage.append(canvas);
@@ -9,6 +9,17 @@ canvas.addEventListener('keydown', event => {
   controller.motionRoot.rotation.y += event.key === 'ArrowRight' ? Math.PI / 8 : -Math.PI / 8;
 });
 let action='idle', controller, renderer, scene, camera, failed=false, raf=0, last=0, finishTimer=0, drag=null;
+async function loadAngryFaceMap(gltf) {
+  const extension = 'KHR_materials_variants';
+  const definition = gltf.parser.json;
+  const variant = definition.extensions?.[extension]?.variants.findIndex(item => item.name === 'Angry');
+  if (variant == null || variant < 0) return;
+  const mapping = definition.meshes.flatMap(mesh => mesh.primitives)
+    .flatMap(primitive => primitive.extensions?.[extension]?.mappings || [])
+    .find(item => item.variants.includes(variant));
+  if (mapping) return (await gltf.parser.getDependency('material', mapping.material)).map;
+}
+
 function stop(){cancelAnimationFrame(raf);raf=0;last=0;}
 function mode(value){
   stage.dataset.renderer=value; canvas.hidden=value!=='3d'; sprite.hidden=value==='3d';
@@ -65,8 +76,8 @@ select('idle');
   renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0,0);renderer.outputColorSpace=THREE.SRGBColorSpace;
   scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,100);camera.position.set(0,0,8);camera.lookAt(0,0,0);
   scene.add(new THREE.HemisphereLight(0xffe6c7,0x493020,2));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(3,5,4);scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffe8d8, .55); fill.position.set(-3, 1.8, 4); scene.add(fill);
-  const outfits = { classic: 'Motion_Refit', summer: 'Summer', monsoon: 'Monsoon', autumn: 'Autumn', winter: 'Winter' };
+  const fill = new THREE.DirectionalLight(0xfff5ee, 1.05); fill.position.set(-3, 1.8, 4); scene.add(fill);
+  const outfits = { classic: 'Walk_Run', summer: 'Summer', monsoon: 'Monsoon', autumn: 'Autumn', winter: 'Winter' };
   const picker = document.getElementById('noviOutfit');
   const outfitStatus = document.getElementById('noviOutfitStatus');
   const saved = localStorage.getItem('novi-outfit');
@@ -96,7 +107,8 @@ select('idle');
         if (controller || variant === 'classic' || ticket !== revision) throw error;
         return { gltf: await load('classic'), variant: 'classic' };
       });
-      const next = createMascotRig(THREE, result.gltf, result.variant, { authoredMotion: result.variant === 'classic' });
+      const angryFaceMap = await loadAngryFaceMap(result.gltf);
+      const next = createMascotRig(THREE, result.gltf, result.variant, { authoredMotion: result.variant === 'classic', angryFaceMap });
       if (failed || ticket !== revision) { next.dispose(); return; }
       next.motionRoot.rotation.y = controller?.motionRoot.rotation.y || 0;
       controller?.dispose();

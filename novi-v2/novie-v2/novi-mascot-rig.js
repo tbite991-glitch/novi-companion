@@ -7,7 +7,7 @@ const expressions = {
 };
 const vowels = { a: 'AA', e: 'EE', i: 'EE', o: 'OH', u: 'OU', m: 'MBP', b: 'MBP', p: 'MBP', f: 'FV', v: 'FV' };
 
-export function createMascotRig(THREE, { scene, animations }, outfit = 'classic', { authoredMotion = false } = {}) {
+export function createMascotRig(THREE, { scene, animations }, outfit = 'classic', { authoredMotion = false, angryFaceMap } = {}) {
   addOutfitDetails(THREE, scene, outfit);
   const bounds = new THREE.Box3().setFromObject(scene, true);
   const size = bounds.getSize(new THREE.Vector3());
@@ -181,6 +181,12 @@ export function createMascotRig(THREE, { scene, animations }, outfit = 'classic'
     if (clip.name === 'face_blink' || clip.name === 'wave') continue;
     slots.set(clip.name, { duration: clip.duration, action: mixer.clipAction(clip) });
   }
+  const faceMaterials = new Map();
+  if (angryFaceMap) {
+    for (const face of faces) {
+      for (const material of [].concat(face.material)) faceMaterials.set(material, material.map);
+    }
+  }
   let active, activeName = 'idle', reaction, reactionAt = 0, text = '', speechAt = 0, speechIndex = 0;
   let time = 0, poseStartedAt = 0, headingAtStart = 0, headingGoal = 0, blinkAt = 2 + Math.random() * 3;
   const faceLevels = new Map();
@@ -219,6 +225,9 @@ export function createMascotRig(THREE, { scene, animations }, outfit = 'classic'
       return true;
     },
     express(type) {
+      for (const [material, originalMap] of faceMaterials) {
+        material.map = type === 'angry' ? angryFaceMap : originalMap;
+      }
       reaction = expressions[type];
       reactionAt = time;
     },
@@ -282,6 +291,8 @@ export function createMascotRig(THREE, { scene, animations }, outfit = 'classic'
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
       const resources = new Set();
+      if (angryFaceMap) resources.add(angryFaceMap);
+      for (const map of faceMaterials.values()) if (map) resources.add(map);
       motionRoot.traverse(node => {
         if (node.geometry) resources.add(node.geometry);
         if (node.skeleton) resources.add(node.skeleton);
