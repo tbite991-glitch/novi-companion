@@ -1,8 +1,8 @@
 import { createLittleWorld } from './little-world.js';
 import { createWorldMusic } from './world-music.js';
-import { createMascotRig } from './novi-mascot-rig.js?v=little-world-3';
+import { createMascotRig } from './novi-mascot-rig.js?v=little-world-4';
 const stage=document.getElementById('mascotStage'), sprite=document.getElementById('mascot'), room=document.getElementById('mascotRoom');
-const poses={idle:'idle',walk:'walk',run:'run',wave:'wave',dance:'dance',sit:'relax',relax:'relax',work:'work',sleep:'sleep'};
+const poses={idle:'idle',walk:'walk',run:'run',wave:'wave',remix:'dance_alt',dance:'dance',sit:'relax',relax:'relax',work:'work',sleep:'sleep'};
 const canvas=document.createElement('canvas'); canvas.id='novi3dCanvas'; canvas.hidden=true; canvas.setAttribute('aria-label','Animated Novi'); stage.append(canvas);
 canvas.tabIndex = 0;
 canvas.addEventListener('keydown', event => {
@@ -27,7 +27,7 @@ function mode(value){
   stage.dataset.renderer=value; canvas.hidden=value!=='3d'; sprite.hidden=value==='3d';
   refresh();
 }
-function pose(name){sprite.src='./assets/mascot/'+(poses[name]||'idle')+'.webp?v=0.1.5';sprite.alt='Novi — '+name;mode('sprite');}
+function pose(name){sprite.src='./assets/mascot/'+(name==='remix'?'dance':poses[name]||'idle')+'.webp?v=0.1.5';sprite.alt='Novi — '+name;mode('sprite');}
 function show(name){
   const clip = poses[name];
   if(controller&&!failed&&clip&&controller.play(clip)){mode('3d');}
@@ -36,7 +36,8 @@ function show(name){
 const ACTION_DURATION_MS = 12_000;
 function select(name){
   clearTimeout(finishTimer); action=Object.hasOwn(poses,name)?name:'idle'; stage.dataset.mascotAction=action;
-  show(action); music.select(action);
+  greeting = false;
+  show(action); music.select(action === 'remix' ? 'dance' : action);
   if (action !== 'idle') {
     const selected = action;
     finishTimer = setTimeout(() => {
@@ -46,9 +47,27 @@ function select(name){
     }, ACTION_DURATION_MS);
   }
 }
-window.addEventListener('novi:action',e=>select(e.detail?.action));
-window.addEventListener('novi:reaction', e => controller?.express(e.detail?.type));
-window.addEventListener('novi:reaction-clear', () => controller?.express());
+let greeting = false;
+function endGreeting() {
+  if (!greeting) return;
+  greeting = false;
+  show(action);
+}
+window.addEventListener('novi:action', e => select(e.detail?.action));
+window.addEventListener('novi:greet', () => {
+  if (action === 'sleep' || reduced.matches) return;
+  greeting = true;
+  if (controller && !failed && controller.play('wave', true)) mode('3d');
+  else pose('wave');
+});
+window.addEventListener('novi:reaction', e => {
+  if (e.detail?.type !== 'smile') endGreeting();
+  controller?.express(e.detail?.type);
+});
+window.addEventListener('novi:reaction-clear', () => {
+  endGreeting();
+  controller?.express();
+});
 window.addEventListener('novi:speech', e => controller?.speech(e.detail));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const quality = document.getElementById('worldQuality');

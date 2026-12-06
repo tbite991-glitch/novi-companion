@@ -218,13 +218,13 @@ export function createMascotRig(THREE, { scene, animations }, outfit = 'classic'
   }
   return {
     motionRoot, slots,
-    play(name) {
+    play(name, once = false) {
       restoreBasePose();
       const next = slots.get(name)?.action;
       if (!next) return false;
       next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1);
-      next.setLoop(THREE.LoopRepeat, Infinity);
-      next.clampWhenFinished = false;
+      next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+      next.clampWhenFinished = once;
       if (active && active !== next) active.crossFadeTo(next, .18, false);
       seat.visible = !authoredMotion && (name === 'relax' || name === 'work');
       desk.visible = !authoredMotion && name === 'work';

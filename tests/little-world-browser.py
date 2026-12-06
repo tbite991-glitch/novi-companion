@@ -22,6 +22,7 @@ with sync_playwright() as p:
  for width in [360,430]:
   c=b.new_context(viewport={'width':width,'height':844},is_mobile=True,has_touch=True)
   page=c.new_page()
+  page.add_init_script("window.testSpoken = []; speechSynthesis.speak = utterance => testSpoken.push(utterance.text)")
   errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
   src=(source / 'novi-v2/novie-v2/novi-glb-viewer.js').read_text()
   src=src.replace('world=createLittleWorld(THREE,scene);','world=window.testWorld=createLittleWorld(THREE,scene);')
@@ -36,13 +37,21 @@ with sync_playwright() as p:
    assert 0 < page.evaluate("a=>testRig.slots.get(a).action.getClip().duration",a) < length
    page.wait_for_function("a=>testRig.slots.get(a).action.time>.15",arg=a)
   for _ in range(3):
-   for a in ['idle','wave','walk','run','work','sit','sleep','dance']:
+   for a in ['idle','remix','walk','run','work','sit','sleep','dance']:
     page.locator('[data-action='+a+']').evaluate('e=>e.click()')
     assert page.locator('#mascotStage').get_attribute('data-renderer')=='3d'
+  page.locator('[data-action=remix]').evaluate('e=>e.click()')
+  page.wait_for_function("testRig.slots.get('dance_alt').action.isRunning()")
   page.locator('[data-action=idle]').evaluate('e=>e.click()')
   page.evaluate("""()=>{const canvas=novi3dCanvas;for(const [type,x] of [['pointerdown',25],['pointermove',115],['pointerup',115]])canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,clientX:x,clientY:105}));}""")
   assert page.evaluate("testWorld.root.rotation.y>1 && noviSuppressMascotTapUntil > Date.now()-5000")
   page.evaluate('window.noviSuppressMascotTapUntil=0')
+  page.locator('#novi3dCanvas').evaluate('e=>e.click()')
+  page.wait_for_function("testRig.slots.get('wave').action.isRunning() && testSpoken.includes('Hi!')")
+
+  page.wait_for_function("mascotMood.textContent==='Ready to help'")
+  page.wait_for_function("testRig.slots.get('idle').action.isRunning()")
+  page.wait_for_timeout(500)
   for msg in ['Happy to see you','That tickles!','A little annoyed']:
    page.locator('#novi3dCanvas').evaluate('e=>e.click()')
    assert page.locator('#mascotMood').inner_text()==msg

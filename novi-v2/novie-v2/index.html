@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=little-world-3">
+  <link rel="stylesheet" href="./styles.css?v=little-world-4">
   <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
   <title>Novi 2.0 — Your personal companion</title>
 </head>
@@ -57,7 +57,7 @@
             <summary>More</summary>
             <div class="action-row">
               <button data-action="idle" class="action-pill selected">Idle</button>
-              <button data-action="wave" class="action-pill">Wave</button>
+              <button data-action="remix" class="action-pill">Remix</button>
               <button data-action="walk" class="action-pill">Walk</button>
               <button data-action="run" class="action-pill">Run</button>
               <button data-action="sleep" class="action-pill">Sleep</button>
@@ -77,7 +77,7 @@
 
       <section class="page" id="chatPage" data-page="chat">
         <div class="page-heading"><button class="back-btn" data-go="home">←</button><div><p class="eyebrow">LOCAL AI COMPANION</p><h1>Ask Novi</h1><p class="page-sub">Everyday questions, simple troubleshooting and ideas.</p></div></div>
-        <div class="model-card" id="modelCard"><div class="model-info"><span class="model-chip" id="modelChip">MODEL NOT INSTALLED</span><b id="modelTitle">Novi's offline brain</b><small id="modelDescription">Allow about 500 MB of free space for the initial setup. After that, chat runs on this device.</small></div><button class="primary-btn" id="modelInstallBtn">Set up AI</button></div>
+        <div class="model-card" id="modelCard"><div class="model-info"><span class="model-chip" id="modelChip">MODEL NOT INSTALLED</span><b id="modelTitle">Novi's offline brain</b><small id="modelDescription">Allow about 300 MB of free space for the initial setup. After that, chat runs on this device.</small></div><button class="primary-btn" id="modelInstallBtn">Set up AI</button></div>
         <button id="cancelModelBtn" class="secondary-btn hidden" type="button">Cancel setup</button>
         <div class="model-progress hidden" id="modelProgress"><div class="progress-head"><span id="modelProgressText">Preparing model…</span><b id="modelPercent">0%</b></div><div class="progress-track"><i id="modelProgressBar"></i></div></div>
         <div class="chat-tools"><button class="suggestion" data-prompt="Explain this in simple words: ">Explain simply</button><button class="suggestion" data-prompt="Give me a short troubleshooting checklist for: ">Troubleshoot</button><button class="suggestion" data-prompt="Help me plan these steps: ">Plan steps</button></div>
@@ -178,7 +178,7 @@
     <nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" aria-current="page" data-go="home"><span>⌂</span><small>Home</small></button><button class="nav-item" data-go="chat"><span>✧</span><small>Ask</small></button><button class="nav-item" data-go="files"><span>▤</span><small>Files</small></button><button class="nav-item" data-go="qr"><span>▦</span><small>Scan</small></button><button class="nav-item" data-go="tools"><span>⌘</span><small>Tools</small></button></nav>
     <div class="toast" id="toast" role="status"></div>
   </div>
-  <script src="./novi-glb-viewer.js?v=little-world-3" type="module"></script>
-  <script src="./app.js?v=little-world-3" type="module"></script>
+  <script src="./novi-glb-viewer.js?v=little-world-4" type="module"></script>
+  <script src="./app.js?v=little-world-4" type="module"></script>
 </body>
 </html>

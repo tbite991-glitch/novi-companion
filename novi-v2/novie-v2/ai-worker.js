@@ -99,7 +99,7 @@ self.onmessage = async (event) => {
     } catch (error) {
       if (lifetime !== epoch) return;
       resetEngine();
-      post('error', { stage: 'init', message: error?.message || 'The local AI model could not be loaded.' });
+      post('error', { stage: 'init', backend: data.backend, message: error?.message || 'The local AI model could not be loaded.' });
       return;
     }
   }

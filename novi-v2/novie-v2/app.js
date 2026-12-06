@@ -8,7 +8,6 @@ const DB_NAME = 'novi2-private-v1';
 const DB_VERSION = 1;
 const MODEL_ID = 'SmolLM2-360M-Instruct-q4f16_1-MLC';
 const MODEL_CACHED_KEY = 'novi-model-installed';
-const WEBLLM_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.87/+esm';
 const MODEL_LABEL = 'SmolLM2 360M · Quantised';
 let dbPromise;
 let modelWorker = null;
@@ -24,7 +23,10 @@ function setChatPending(value) {
 let modelReady = false;
 let modelInitPending = false;
 let initGeneration = 0, initTimer = 0;
-function finishInit() { clearTimeout(initTimer); modelInitPending=false; $('cancelModelBtn').classList.add('hidden'); }
+let modelStallTimer;
+let gpuSetupFailed = false;
+function finishInit() {
+  clearTimeout(modelStallTimer); clearTimeout(initTimer); modelInitPending=false; $('cancelModelBtn').classList.add('hidden'); }
 function abortInit() { ++initGeneration; finishInit(); modelWorker?.terminate(); modelWorker=null; }
 let lastAssistantText = '';
 let cameraStream = null;
@@ -32,7 +34,7 @@ let scanLoop = 0;
 let activeTool = '';
 let selectedQrResult = '';
 const savedAction = localStorage.getItem('novi-last-action');
-let currentAction = ['idle', 'walk', 'run', 'sit', 'work', 'sleep'].includes(savedAction) ? savedAction : 'idle';
+let currentAction = ['idle', 'walk', 'run', 'sit', 'work', 'sleep', 'dance', 'remix'].includes(savedAction) ? savedAction : 'idle';
 let mascotTapCount = 0;
 let mascotTapTimer = 0;
 let greetTimer = 0;
@@ -141,7 +143,7 @@ updateClock();
 
 const activityLines = {
   idle: ['I’m here with you.', 'What shall we do today?'],
-  wave: ['Hey there!', 'Good to see you!'],
+  remix: ['Let’s remix it!', 'Here comes a different beat.'],
   walk: ['Let’s take a little walk.', 'A few steps clear my head.'],
   run: ['Let’s go!', 'Ready for a quick run?'],
   sit: ['A little break sounds nice.', 'Let’s take it easy.'],
@@ -149,7 +151,7 @@ const activityLines = {
   sleep: ['Shhh… nap time.', 'Just a few more minutes.'],
   dance: ['Yay! Let’s dance!', 'This one has a good beat.']
 };
-const activityLabels = {wave:'Waving hello',walk:'Out for a walk',run:'On the move',sit:'Taking a quiet break',work:'Working',sleep:'Sleeping',dance:'Dancing'};
+const activityLabels = {remix:'Dancing to the remix',walk:'Out for a walk',run:'On the move',sit:'Taking a quiet break',work:'Working',sleep:'Sleeping',dance:'Dancing'};
 const activityCounts = new Map();
 let currentActivityLine = activityLines.idle[0];
 function restoreActivityDialogue() {
@@ -167,7 +169,7 @@ function setMascotAction(action, announce = true) {
   window.dispatchEvent(new CustomEvent('novi:reaction-clear'));
   localStorage.setItem('novi-last-action', action);
   const room = $('mascotRoom');
-  room.classList.remove('mode-idle', 'mode-relax', 'mode-wave', 'mode-walk', 'mode-run', 'mode-sit', 'mode-work', 'mode-sleep', 'mode-dance');
+  room.classList.remove('mode-idle', 'mode-relax', 'mode-remix', 'mode-walk', 'mode-run', 'mode-sit', 'mode-work', 'mode-sleep', 'mode-dance');
   room.classList.add(`mode-${action}`);
   window.dispatchEvent(new CustomEvent('novi:action', { detail: { action } }));
   document.querySelectorAll('.action-pill').forEach(btn => {
@@ -204,11 +206,14 @@ $('mascotStage').addEventListener('click', (event) => {
   if (type === 'smile') $('mascotMood').textContent = 'Happy to see you';
   if (type === 'laugh') $('mascotMood').textContent = 'That tickles!';
   if (type === 'angry') $('mascotMood').textContent = 'A little annoyed';
-  if (type === 'smile') greetTimer = setTimeout(() => reactionVoice.play('hello','Hi!'), 240);
+  if (type === 'smile') greetTimer = setTimeout(() => {
+    window.dispatchEvent(new CustomEvent('novi:greet'));
+    void reactionVoice.play('hello','Hi!');
+  }, 240);
   if (type === 'laugh') void reactionVoice.play('laugh');
   if (type === 'angry') { reactionVoice.stop(); speak('Hey! That tickles!'); }
   if (type === 'sleepy') void reactionVoice.play('sleepy');
-  const reactionDuration = type === 'angry' ? 5000 : type === 'laugh' ? 1650 : 1050;
+  const reactionDuration = type === 'angry' ? 5000 : type === 'laugh' ? 1650 : type === 'smile' ? 3700 : 1050;
   mascotReactionTimer = setTimeout(() => {
     $('mascotRoom').classList.remove('reaction-visible');
     window.dispatchEvent(new CustomEvent('novi:reaction-clear'));
@@ -291,7 +296,7 @@ function localQuickAnswer(text) {
   if (/\b(time|date|day|today)\b/.test(q)) return `It’s ${new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}).format(now)} on your device.`;
   if (/\b(privacy|where.*file|upload.*file|file.*upload)\b/.test(q)) return 'Your selected document index stays in this browser’s local storage. Novi does not upload those documents to a server. You can clear the index from Find a file at any time.';
   if (/\b(qr|scan)\b/.test(q)) return 'Open Scan in the bottom bar, tap Start camera, and point the camera at the QR code. Novi will preview the result before opening a link.';
-  if (/\b(local ai|offline|model)\b/.test(q)) return `Novi’s offline AI model is ${modelReady ? 'loaded and ready' : 'not loaded yet'}. Open Model Manager and download it once while online; later conversations can run on-device if this browser supports WebGPU.`;
+  if (/\b(local ai|offline|model)\b/.test(q)) return `Novi’s offline AI model is ${modelReady ? 'loaded and ready' : 'not loaded yet'}. Open Model Manager and download it once while online; later conversations can run on-device if this browser supports local AI.`;
   return null;
 }
 function setModelStatus(ready, text) {
@@ -305,8 +310,8 @@ function setModelStatus(ready, text) {
     ? 'Your chat prompts are processed on this device.'
     : cached
       ? 'The model is saved on this phone. Tap Load saved AI to restore it, even without internet.'
-      : 'Download a small model once while online. After that, chat runs on this device.';
-  $('modelInstallBtn').textContent = ready ? 'AI loaded' : cached ? 'Load saved AI' : 'Download AI';
+      : 'Download about 140 MB once while online. Keep this tab open during setup.';
+  $('modelInstallBtn').textContent = ready ? 'AI loaded' : gpuSetupFailed && navigator.onLine ? 'Download mobile AI' : cached ? 'Load saved AI' : 'Download AI';
   $('modelInstallBtn').disabled = ready || modelInitPending;
   $('aiStatusText').textContent = text || (ready
     ? `${MODEL_LABEL} is loaded in memory.`
@@ -316,11 +321,12 @@ function setModelStatus(ready, text) {
 }
 function ensureAIWorker() {
   if (!modelWorker) {
-    modelWorker = new Worker('./ai-worker.js?v=little-world-3', { type: 'module' });
+    modelWorker = new Worker('./ai-worker.js?v=little-world-4', { type: 'module' });
     const owner = modelWorker;
     modelWorker.onmessage = event => {
       if (modelWorker !== owner) return;
       const data = event.data || {};
+      if (modelInitPending && (data.type === 'status' || data.type === 'progress')) armModelStallTimer();
       if (data.type === 'status') {
         $('modelProgress').classList.remove('hidden');
         $('modelProgressText').textContent = data.text || 'Preparing Novi…';
@@ -335,6 +341,7 @@ function ensureAIWorker() {
         $('modelProgressBar').style.width = `${p}%`;
       }
       if (data.type === 'ready') {
+        gpuSetupFailed = false;
         finishInit();
         localStorage.setItem(MODEL_CACHED_KEY, 'true');
         if (data.modelId && data.backend !== 'cpu') localStorage.setItem('novi-model-id', data.modelId);
@@ -362,6 +369,7 @@ function ensureAIWorker() {
         if (data.stage === 'busy') return;
         setChatPending(false);
         if (data.stage === 'chat') { addMessage('assistant', data.message || 'Novi could not answer. Try again.'); return; }
+        if (data.backend === 'gpu') gpuSetupFailed = true;
         finishInit();
         $('modelProgress').classList.add('hidden');
         $('modelInstallBtn').disabled = false;
@@ -387,6 +395,18 @@ function ensureAIWorker() {
   return modelWorker;
 }
 
+let setupBackend;
+function armModelStallTimer() {
+  clearTimeout(modelStallTimer);
+  modelStallTimer = setTimeout(() => {
+    if (!modelInitPending) return;
+    if (setupBackend === 'gpu') gpuSetupFailed = true;
+    abortInit();
+    $('modelProgress').classList.add('hidden');
+    setModelStatus(false, 'AI setup stopped responding. Check your connection and try again. Basic help is still available.');
+  }, 90_000);
+}
+
 async function installLocalModel() {
   if (modelInitPending) { toast('Novi’s local model is already loading.'); return; }
   if (modelReady) { toast('Novi’s local AI is already ready.'); return; }
@@ -398,32 +418,29 @@ async function installLocalModel() {
   const generation = ++initGeneration;
   try {
     modelInitPending = true;
+    setupBackend = undefined;
+    armModelStallTimer();
     $('cancelModelBtn').classList.remove('hidden');
     initTimer = setTimeout(() => { abortInit(); $('modelProgress').classList.add('hidden'); setModelStatus(false,'AI loading timed out. Try loading again.'); }, 600000);
     $('modelInstallBtn').disabled = true;
     $('aiStatusText').textContent = 'Checking this device for local AI…';
     $('modelProgress').classList.remove('hidden');
-    $('modelProgressText').textContent = cached && !navigator.onLine ? 'Restoring the model saved on this phone…' : 'Checking this device’s GPU…';
+    $('modelProgressText').textContent = cached && !navigator.onLine ? 'Restoring the model saved on this phone…' : 'Preparing the mobile AI worker…';
     $('modelPercent').textContent = cached ? 'Saved' : '0%';
     $('modelProgressBar').style.width = cached ? '100%' : '3%';
-    let adapter;
-    try { adapter = await navigator.gpu?.requestAdapter({ powerPreference:'high-performance' }); }
-    catch (error) { console.debug('GPU preflight could not find a device',error); }
-    if (generation !== initGeneration) return;
+    // Use CPU for fresh installs to avoid mobile GPU initialization and driver stalls.
+    // Keep the original backend for a model already saved on this device.
     const savedBackend = localStorage.getItem('novi-ai-backend');
-    const backend = savedBackend === 'cpu' || !adapter || adapter.info?.isFallbackAdapter ? 'cpu' : 'gpu';
+    const backend = cached && (savedBackend || 'gpu') === 'gpu' && navigator.gpu && (!gpuSetupFailed || !navigator.onLine) ? 'gpu' : 'cpu';
+    setupBackend = backend;
     const cachedForBackend = cached && (savedBackend || 'gpu') === backend;
-    if (backend === 'cpu' && typeof WebAssembly !== 'object') throw Error('This browser supports neither hardware WebGPU nor WebAssembly AI. Basic help is available.');
+    if (backend === 'cpu' && typeof WebAssembly !== 'object') throw Error('This browser does not support WebAssembly AI. Basic help is available.');
     if (!cachedForBackend && !navigator.onLine) throw Error('Connect once to set up local AI for this browser. Basic help is available offline.');
     if (!cachedForBackend && navigator.storage?.estimate) {
-      const { quota, usage } = await navigator.storage.estimate();
-      if (quota && quota - (usage || 0) < 500 * 1024 ** 2) throw Error('Free about 500 MB of browser storage before setup.');
-    }
-    if (generation !== initGeneration) return;
-    if (navigator.onLine && backend === 'gpu') {
-      $('modelProgressText').textContent = 'Preparing Novi’s offline AI engine…';
-      const runtimeResponse = await fetch(WEBLLM_MODULE_URL, { mode:'cors', cache:'force-cache' });
-      if (!runtimeResponse.ok) throw Error('Could not prepare the local AI runtime. Check your connection and try again.');
+      const space = await navigator.storage.estimate().catch(() => null);
+      if (space?.quota && space.quota - (space.usage || 0) < 300 * 1024 ** 2) {
+        throw Error('Free about 300 MB of browser storage before setup.');
+      }
     }
     if (generation !== initGeneration) return;
     const worker = ensureAIWorker();
