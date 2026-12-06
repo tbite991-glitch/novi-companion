@@ -201,7 +201,7 @@ body{background:radial-gradient(circle at 78% 0%,#855b3e 0,transparent 36%),line
 .turn-hint { text-align:center; margin:0 0 7px; color:#d7b795; font-size:9px; opacity:.78; }
 /* Sunrise, sunset and night-sky visuals are local CSS; no background images are fetched. */
 .mascot-room::after { content:""; position:absolute; z-index:0; width:64px; height:64px; right:12%; top:78px; border-radius:50%; opacity:0; pointer-events:none; transition:opacity .45s, transform .45s; }
-.mascot-room.scene-morning::after,.mascot-room.scene-day::after { opacity:.76; background:radial-gradient(circle at 35% 35%,#fff4c2,#ffc76f 62%,#ed9b4f); box-shadow:0 0 42px #ffbe6a88; }
+.mascot-room.scene-morning::after,.mascot-room.scene-afternoon::after { opacity:.76; background:radial-gradient(circle at 35% 35%,#fff4c2,#ffc76f 62%,#ed9b4f); box-shadow:0 0 42px #ffbe6a88; }
 .mascot-room.scene-evening::after { opacity:.9; transform:translateY(35px); background:radial-gradient(circle at 35% 35%,#fff0c0,#f4a456 63%,#d86f42); box-shadow:0 0 56px #f09b5e99; }
 .mascot-room.scene-night { background:radial-gradient(ellipse at 50% 42%,#51405a 0%,#33273e 46%,#1b1724 82%) !important; }
 .mascot-room.scene-night::after { opacity:.85; width:48px; height:48px; right:14%; top:62px; background:radial-gradient(circle at 35% 35%,#fff7d7,#d6c9a0 68%,#a7a0a4); box-shadow:0 0 35px #c9c3df55; }
@@ -368,3 +368,123 @@ body.night-mode .action-pill.selected {color:#432c20;background:#f4dfc8;}
 #mascotStage[data-renderer="sprite"]>.novi-pose{display:block!important;}
 .mascot-room:before{display:none!important;}
 .mascot-room .mascot-caption,.mascot-room .action-row,.mascot-room .turn-hint{opacity:1!important;filter:none!important;}
+
+.more-animations { margin: .65rem 0; color: #e9cbae; }
+.more-animations summary { padding: .65rem; cursor: pointer; }
+.more-animations .action-row { margin-top: .35rem; }
+body[data-environment="morning"] { background: radial-gradient(ellipse at top, #75513e, #2d1b12 75%); }
+body[data-environment="afternoon"] { background: radial-gradient(ellipse at top, #715741, #39241a 75%); }
+body[data-environment="evening"] { background: radial-gradient(ellipse at top, #613b40, #291922 75%); }
+body[data-environment="night"] { background: radial-gradient(ellipse at top, #30354f, #171724 75%); }
+
+/* Concept B dashboard and time-of-day room. */
+#homePage {
+  --panel: #382b32;
+  --panel-border: #f4cea13b;
+  --gold: #ffc777;
+}
+#homePage .home-grid, #homePage .mascot-room, #homePage .quick-grid { margin-block-end: 1rem; }
+#homePage .greeting-block { padding: .35rem 0 .7rem; }
+#homePage .greeting-block h1 { font-size: clamp(1.9rem, 7vw, 3rem); }
+#homePage :is(.date-card,.weather-card,.quick-card) {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+}
+#homePage .date-weather-row { grid-template-columns: 1fr 1fr; gap: .55rem; }
+#homePage .mascot-room {
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(165deg, var(--room-light), #302025 82%);
+  border: 1px solid var(--panel-border);
+  --room-light: #75553f;
+}
+#homePage .mascot-room::after { display: none; }
+#homePage .scene-morning { --room-light:#93684c; }
+#homePage .scene-afternoon { --room-light:#775740; }
+#homePage .scene-evening { --room-light:#864d39; }
+#homePage .scene-night { --room-light:#3b405d; }
+#homePage { font-family: system-ui, sans-serif; }
+#homePage .greeting-block h1, #homePage .dashboard-heading h2 { font-family: inherit; letter-spacing: -.025em; }
+.scene-room-art {
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(22rem, 85vw);
+  background: linear-gradient(transparent 58%, #302025 100%), var(--room-image) center 57% / cover no-repeat;
+  pointer-events: none;
+}
+.scene-morning { --room-image: url('./assets/rooms/morning.webp'); }
+.scene-afternoon { --room-image: url('./assets/rooms/afternoon.webp'); }
+.scene-evening { --room-image: url('./assets/rooms/evening.webp'); }
+.scene-night { --room-image: url('./assets/rooms/night.webp'); }
+.app-shell :is(button, a, select, summary, canvas):focus-visible {
+  outline: 2px solid #ffe1a4;
+  outline-offset: 3px;
+}
+.topbar .icon-btn { min-width: 44px; min-height: 44px; }
+.bottom-nav .nav-item { min-height: 48px; }
+#homePage .more-animations .action-pill { min-height: 44px; }
+#homePage .speech-card { position:relative; z-index:2; background:#f6e4cd; color:#3d2924; }
+#homePage .mascot-caption { justify-content:center; }
+#homePage #actionRow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
+#homePage #actionRow .action-pill { min-height:44px; margin:0; }
+#homePage .action-pill.selected { background:var(--gold); color:#33231c; }
+#homePage .outfit-control { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-top:.8rem; }
+#homePage .outfit-control select { min-height:44px; color:#f8e7d3; background:#332831; border:1px solid var(--panel-border); border-radius:.6rem; padding:0 .65rem; }
+#homePage .more-animations { margin-bottom:0; border-top:1px solid var(--panel-border); }
+#homePage .more-animations summary { min-height:44px; }
+#homePage .dashboard-heading { margin-bottom:.55rem; }
+#homePage .quick-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.45rem; }
+#homePage .quick-card { display:grid; justify-items:center; align-content:center; text-align:center; padding:.55rem .15rem; min-height:76px; }
+#homePage .quick-card b { font-size:clamp(.67rem,2.7vw,.95rem); }
+#homePage .quick-card small, #homePage .quick-card .card-arrow { display:none; }
+#homePage .quick-card .quick-icon { color:var(--gold); }
+#homePage .quick-card.chat-card { background:var(--gold); color:#33231c; }
+#homePage .quick-card.chat-card .quick-icon { color:inherit; }
+.scene-zzz { display:none; position:absolute; z-index:3; top:24%; left:65%; color:#fff1d9; pointer-events:none; font-weight:800; }
+#mascotStage[data-mascot-action="sleep"] .scene-zzz { display:block; animation:novi-zzz-paced 2.8s ease-in-out infinite; }
+@media(prefers-reduced-motion:reduce) { #mascotStage .scene-zzz { animation:none!important; } }
+#homePage .date-weather-row { display:grid; width:100%; min-width:0; margin:0; }
+#homePage .weather-card { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.35rem; }
+#homePage .weather-card :is(strong,small) { overflow-wrap:anywhere; }
+#homePage .weather-card .weather-icon { font-size:1.05rem; }
+#homePage .weather-card .tiny-btn { padding:.35rem; }
+@media(max-width:480px) {
+  #homePage .home-grid { gap:.35rem; }
+  #homePage .mascot-room { margin-top:.65rem; }
+  #homePage #mascotStage { height:clamp(205px,58vw,250px)!important; }
+}
+/* Concept B hierarchy and warm, high-contrast surfaces. */
+#homePage { --panel:#372b29; }
+.topbar, .bottom-nav { background:#241e21; }
+#homePage .quick-grid { gap:.55rem; }
+#homePage .quick-card { min-height:80px; }
+#homePage .quick-card b { color:#fff1da; }
+#homePage .quick-card.chat-card b { color:#2d1c16; }
+#homePage #actionRow .action-pill { background:#4e3730; color:#fff2dd; border-color:#cea57470; }
+#homePage #actionRow .action-pill.selected { background:#ffc777; color:#302019; border-color:#ffe3a9; }
+#morePage .outfit-control { display:block; }
+#morePage .outfit-control .wide-select { min-height:44px; }
+
+#homePage #actionRow .action-pill,
+#homePage .more-animations .action-pill,
+#homePage .more-animations summary {
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+@font-face {
+  font-family: Nunito;
+  src: url('./assets/fonts/nunito-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
+body, #homePage, .brand {
+  font-family: Nunito, system-ui, sans-serif;
+}
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+#mascotStage[data-outfit="classic"][data-renderer="3d"] .scene-zzz {
+  display: none;
+}

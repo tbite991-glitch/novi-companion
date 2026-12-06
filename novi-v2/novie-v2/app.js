@@ -29,7 +29,8 @@ let cameraStream = null;
 let scanLoop = 0;
 let activeTool = '';
 let selectedQrResult = '';
-let currentAction = 'idle';
+const savedAction = localStorage.getItem('novi-last-action');
+let currentAction = ['idle', 'walk', 'run', 'sit', 'work', 'sleep'].includes(savedAction) ? savedAction : 'idle';
 let mascotTapCount = 0;
 let mascotTapTimer = 0;
 let mascotReactionTimer = 0;
@@ -47,7 +48,12 @@ function toast(message) {
 function go(pageName) {
   const id = `${pageName}Page`;
   pages.forEach(page => page.classList.toggle('active', page.id === id));
-  navItems.forEach(item => item.classList.toggle('active', item.dataset.go === pageName));
+  navItems.forEach(item => {
+    const isCurrent = item.dataset.go === pageName;
+    item.classList.toggle('active', isCurrent);
+    if (isCurrent) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  });
   stopCamera();
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (pageName === 'files') renderFileResults('');
@@ -55,7 +61,10 @@ function go(pageName) {
   if (pageName === 'more') refreshVoiceOptions();
   history.replaceState(null, '', `#${pageName}`);
 }
-document.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => go(el.dataset.go)));
+document.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', event => {
+  event.preventDefault();
+  go(el.dataset.go);
+}));
 $('settingsBtn').addEventListener('click', () => go('more'));
 $('menuBtn').addEventListener('click', () => go('more'));
 
@@ -103,9 +112,11 @@ function updateClock() {
   const hour = now.getHours();
   const month = now.getMonth();
   document.body.classList.toggle('night-mode', hour < 6 || hour >= 20);
-  const timeOfDay = hour < 6 || hour >= 20 ? 'night' : hour < 11 ? 'morning' : hour < 17 ? 'day' : 'evening';
-  const season = [11,0,1].includes(month) ? 'winter' : [2,3,4].includes(month) ? 'summer' : [5,6,7,8].includes(month) ? 'monsoon' : 'autumn';
-  const greet = hour < 12 ? 'Good morning.' : hour < 17 ? 'Good afternoon.' : hour < 22 ? 'Good evening.' : 'Winding down for the night.';
+  const timeOfDay = hour < 6 || hour >= 20 ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  document.body.dataset.environment = timeOfDay;
+  const season = [11,0,1].includes(month) ? 'winter' : [2,3,4,5].includes(month) ? 'summer' : [6,7,8].includes(month) ? 'monsoon' : 'autumn';
+  document.body.dataset.season = season;
+  const greet = { morning: 'Good morning.', afternoon: 'Good afternoon.', evening: 'Good evening.', night: 'Winding down for the night.' }[timeOfDay];
   $('greetingTitle').textContent = greet;
   $('greetingEyebrow').textContent = timeOfDay === 'night' ? 'NIGHT COMPANION' : 'YOUR PERSONAL COMPANION';
   $('characterMode').textContent = `${timeOfDay[0].toUpperCase()+timeOfDay.slice(1)} mode · ${season[0].toUpperCase()+season.slice(1)}`;
@@ -123,14 +134,17 @@ function setMascotAction(action, announce = true) {
   window.dispatchEvent(new CustomEvent('novi:reaction-clear'));
   localStorage.setItem('novi-last-action', action);
   const room = $('mascotRoom');
-  room.classList.remove('mode-idle', 'mode-relax', 'mode-wave', 'mode-walk', 'mode-run', 'mode-sit', 'mode-work', 'mode-sleep', 'mode-dance');
+  room.classList.remove('mode-idle', 'mode-relax', 'mode-remix', 'mode-walk', 'mode-run', 'mode-sit', 'mode-work', 'mode-sleep', 'mode-dance');
   room.classList.add(`mode-${action}`);
   window.dispatchEvent(new CustomEvent('novi:action', { detail: { action } }));
-  document.querySelectorAll('.action-pill').forEach(btn => btn.classList.toggle('selected', btn.dataset.action === action));
-  const labels = { wave: 'Waving hello', walk: 'Out for a walk', run: 'On the move', sit: 'Relaxing with a warm drink', work: 'Working at the desk', sleep: 'Sleeping peacefully', dance: 'Dancing' };
+  document.querySelectorAll('.action-pill').forEach(btn => {
+    const selected = btn.dataset.action === action;
+    btn.classList.toggle('selected', selected);
+    btn.setAttribute('aria-pressed', String(selected));
+  });
+  const labels = { remix: 'Dancing to a new beat', walk: 'Out for a walk', run: 'On the move', sit: 'Taking a quiet break', work: 'Working at the desk', sleep: 'Sleeping peacefully', dance: 'Dancing' };
   $('mascotMood').textContent = labels[action] || 'Ready to help';
-  $('speechText').textContent = ({ wave: 'Hi! I’m Novi. What shall we do today?', walk: 'A little walk keeps the ideas moving.', run: 'Let’s go! I’m full of energy.', sit: 'Taking a small, comfy break.', work: 'I’m focused and ready to help.', sleep: 'Shhh… I’m having a cosy little nap.' })[action] || 'I’m here with you.';
-  if (announce && action === 'wave') speak('Hi! I’m Novi.');
+  $('speechText').textContent = ({ remix: 'Let’s try a new beat!', walk: 'A little walk keeps the ideas moving.', run: 'Let’s go! I’m full of energy.', sit: 'Taking a small, comfy break.', work: 'I’m focused and ready to help.', sleep: 'Shhh… I’m having a cosy little nap.' })[action] || 'I’m here with you.';
   if (announce && action === 'sleep') speak('Good night. Rest well.');
 }
 document.querySelectorAll('.action-pill').forEach(btn => btn.addEventListener('click', () => setMascotAction(btn.dataset.action)));
@@ -140,15 +154,17 @@ $('mascotStage').addEventListener('click', (event) => {
   clearTimeout(mascotTapTimer);
   clearTimeout(mascotReactionTimer);
   mascotTapCount += 1;
-  const type = mascotTapCount === 1 ? 'smile' : mascotTapCount === 2 ? 'laugh' : 'angry';
+  const type = currentAction === 'sleep' ? 'sleepy' : mascotTapCount === 1 ? 'smile' : mascotTapCount === 2 ? 'laugh' : 'angry';
   window.dispatchEvent(new CustomEvent('novi:reaction', { detail: { type, taps: mascotTapCount } }));
   $('mascotRoom').classList.add('reaction-visible');
   const messages = {
+    sleepy: 'Mmm… just a little more sleep.',
     smile: 'Hehe! Hi there!',
     laugh: 'Haha! You made me laugh!',
     angry: 'Hey! That is enough tapping!'
   };
   $('speechText').textContent = messages[type];
+  if (type === 'sleepy') $('mascotMood').textContent = 'Still sleepy';
   if (type === 'smile') $('mascotMood').textContent = 'Happy to see you';
   if (type === 'laugh') $('mascotMood').textContent = 'That tickles!';
   if (type === 'angry') $('mascotMood').textContent = 'A little annoyed';
@@ -158,8 +174,8 @@ $('mascotStage').addEventListener('click', (event) => {
   mascotReactionTimer = setTimeout(() => {
     $('mascotRoom').classList.remove('reaction-visible');
     window.dispatchEvent(new CustomEvent('novi:reaction-clear'));
-    $('mascotMood').textContent = ({wave:'Waving hello',walk:'Out for a walk',run:'On the move',sit:'Relaxing with a warm drink',work:'Working at the desk',sleep:'Sleeping peacefully',dance:'Dancing'})[currentAction] || 'Ready to help';
-    $('speechText').textContent = ({wave:'Hi! I’m Novi. What shall we do today?',walk:'A little walk keeps the ideas moving.',run:'Let’s go! I’m full of energy.',sit:'Taking a small, comfy break.',work:'I’m focused and ready to help.',sleep:'Shhh… I’m having a cosy little nap.'})[currentAction] || 'I’m here with you.';
+    $('mascotMood').textContent = ({remix:'Dancing to a new beat',walk:'Out for a walk',run:'On the move',sit:'Taking a quiet break',work:'Working at the desk',sleep:'Sleeping peacefully',dance:'Dancing'})[currentAction] || 'Ready to help';
+    $('speechText').textContent = ({remix:'Let’s try a new beat!',walk:'A little walk keeps the ideas moving.',run:'Let’s go! I’m full of energy.',sit:'Taking a small, comfy break.',work:'I’m focused and ready to help.',sleep:'Shhh… I’m having a cosy little nap.'})[currentAction] || 'I’m here with you.';
   }, reactionDuration);
   mascotTapTimer = setTimeout(() => { mascotTapCount = 0; }, 4000);
 });
@@ -190,6 +206,7 @@ $('voiceSelect').addEventListener('change', () => {
   const voice = installedVoices[Number($('voiceSelect').value)];
   if (voice) localStorage.setItem('novi-boy-voice', voice.name);
 });
+let spokenUtterance;
 function speak(text) {
   if (!('speechSynthesis' in window) || !text) return;
   speechSynthesis.cancel();
@@ -198,6 +215,14 @@ function speak(text) {
   utterance.voice = installedVoices.find(v => v.name === selected) || installedVoices.find(v => /male|man|david|daniel|james|guy|ryan/i.test(v.name)) || installedVoices.find(v => /en-in/i.test(v.lang)) || null;
   utterance.lang = utterance.voice?.lang || 'en-IN';
   utterance.rate = 0.96; utterance.pitch = 0.92; utterance.volume = 0.9;
+  spokenUtterance = utterance;
+  window.dispatchEvent(new CustomEvent('novi:speech', { detail: null }));
+  const face = detail => {
+    if (spokenUtterance === utterance) window.dispatchEvent(new CustomEvent('novi:speech', { detail }));
+  };
+  utterance.addEventListener('start', () => face({ text }));
+  utterance.addEventListener('boundary', event => face({ index: event.charIndex }));
+  for (const event of ['end', 'error']) utterance.addEventListener(event, () => face(null));
   speechSynthesis.speak(utterance);
 }
 $('testVoiceBtn').addEventListener('click', () => speak('Hello! I’m Novi. I’m happy to help you today.'));
@@ -483,7 +508,7 @@ async function startCamera() {
     cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
     const video=$('qrVideo');video.srcObject=cameraStream;await video.play();$('cameraBox').classList.add('scanning');$('startCameraBtn').disabled=true;$('stopCameraBtn').disabled=false;
     let detector=null; if ('BarcodeDetector' in window) { try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch {} }
-    if (!detector) { try { jsQRFn=await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','jsQR'); } catch(err) { toast(err.message); stopCamera(); return; } }
+    if (!detector) { try { jsQRFn=await loadScript('./vendor/jsqr/jsQR.js','jsQR'); } catch(err) { toast(err.message); stopCamera(); return; } }
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}); const run=async()=>{
       if (!cameraStream) return;
       if (video.readyState>=2) {
@@ -506,7 +531,7 @@ async function scanImageFile(file) {
   try {
     let value='';
     if ('BarcodeDetector' in window) { const detector=new BarcodeDetector({formats:['qr_code']});const bmp=await createImageBitmap(file);try { const hits=await detector.detect(bmp);value=hits[0]?.rawValue||''; } finally { bmp.close(); } }
-    if (!value) { const img=new Image();img.src=URL.createObjectURL(file);await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);const qr=await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','jsQR');const d=ctx.getImageData(0,0,c.width,c.height);value=qr(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'})?.data||'';URL.revokeObjectURL(img.src); }
+    if (!value) { const img=new Image();img.src=URL.createObjectURL(file);await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);const qr=await loadScript('./vendor/jsqr/jsQR.js','jsQR');const d=ctx.getImageData(0,0,c.width,c.height);value=qr(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'})?.data||'';URL.revokeObjectURL(img.src); }
     if(value)handleQrResult(value);else toast('No QR code found in that image.');
   }catch(err){toast(err.message||'Could not read this QR image.');}
 }
@@ -522,7 +547,7 @@ document.querySelectorAll('[data-qr-tab]').forEach(btn=>btn.addEventListener('cl
 async function renderQrHistory(){const items=(await dbAll('qrHistory')).sort((a,b)=>b.scannedAt-a.scannedAt);$('qrHistoryList').innerHTML=items.length?items.map(x=>`<div class="file-result"><span class="file-type">QR</span><span class="file-result-main"><b>${escapeHtml(x.value.slice(0,90))}</b><small>${new Date(x.scannedAt).toLocaleString()}</small></span></div>`).join(''):'<div class="empty-state"><span>◷</span><b>No scans yet</b><p>Scanned content is saved on this device only.</p></div>';}
 async function makeQr() {
   const text=$('qrText').value.trim();if(!text){toast('Enter text or a website address first.');return;}
-  try { await loadScript('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js','QRCode');$('qrOutput').innerHTML='';new QRCode($('qrOutput'),{text,width:210,height:210,colorDark:'#142b25',colorLight:'#f7f3e9',correctLevel:QRCode.CorrectLevel.M});$('downloadQrBtn').disabled=false; }
+  try { await loadScript('./vendor/qrcodejs/qrcode.min.js','QRCode');$('qrOutput').innerHTML='';new QRCode($('qrOutput'),{text,width:210,height:210,colorDark:'#142b25',colorLight:'#f7f3e9',correctLevel:QRCode.CorrectLevel.M});$('downloadQrBtn').disabled=false; }
   catch(err){toast(err.message);}
 }
 $('generateQrBtn').addEventListener('click',makeQr);

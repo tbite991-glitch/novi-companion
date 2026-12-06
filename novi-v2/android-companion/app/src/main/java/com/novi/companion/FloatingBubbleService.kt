@@ -82,11 +82,12 @@ class FloatingBubbleService : Service() {
             setImageBitmap(BitmapFactory.decodeResource(resources, R.drawable.mascot_icon))
             scaleType = ImageView.ScaleType.FIT_CENTER
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xF21B3027.toInt()); setStroke(dp(2), 0xFF9FDDB7.toInt()) }
+            clipToOutline = true
             setPadding(dp(4), dp(4), dp(4), dp(4))
             contentDescription = "Open Novi quick actions"
         }
         bubble = image
-        bubbleParams = WindowManager.LayoutParams(dp(68), dp(76), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        bubbleParams = WindowManager.LayoutParams(dp(68), dp(68), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.END; x = dp(10); y = dp(150) }
         image.setOnTouchListener { _, event ->
