@@ -233,9 +233,9 @@ window.addEventListener('novi:action-complete', (event) => {
 let installedVoices = [];
 function refreshVoiceOptions() {
   if (!('speechSynthesis' in window)) { $('voiceSelect').innerHTML = '<option>Speech is unavailable on this browser</option>'; return; }
-  installedVoices = speechSynthesis.getVoices().filter(v => /^en(-|$)/i.test(v.lang));
+  installedVoices = speechSynthesis.getVoices().filter(v => v.localService === true && /^en(-|$)/i.test(v.lang));
   const select = $('voiceSelect');
-  if (!installedVoices.length) { select.innerHTML = '<option value="">No English voice installed</option>'; return; }
+  if (!installedVoices.length) { select.innerHTML = '<option value="">No on-device English voice installed</option>'; return; }
   const saved = localStorage.getItem('novi-boy-voice') || '';
   select.innerHTML = installedVoices.map((v, i) => `<option value="${i}">${escapeHtml(v.name)} · ${escapeHtml(v.lang)}</option>`).join('');
   let best = installedVoices.findIndex(v => /male|man|david|daniel|james|guy|ryan|alex|aaron|fred|tom/i.test(v.name));
@@ -254,11 +254,13 @@ let spokenUtterance;
 const reactionVoice = createReactionVoice(speak);
 function speak(text) {
   if (!('speechSynthesis' in window) || !text || $('muteVoice').checked) return;
+  const selected = localStorage.getItem('novi-boy-voice');
+  const voice = installedVoices.find(v => v.name === selected) || installedVoices[0];
+  if (!voice) return;
   reactionVoice.stop();
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 700));
-  const selected = localStorage.getItem('novi-boy-voice');
-  utterance.voice = installedVoices.find(v => v.name === selected) || installedVoices.find(v => /male|man|david|daniel|james|guy|ryan/i.test(v.name)) || installedVoices.find(v => /en-in/i.test(v.lang)) || null;
+  utterance.voice = voice;
   utterance.lang = utterance.voice?.lang || 'en-IN';
   utterance.rate = 0.98; utterance.pitch = 1.12; utterance.volume = 0.9;
   spokenUtterance = utterance;
@@ -276,7 +278,7 @@ $('muteVoice').addEventListener('change', () => {
   localStorage.setItem('novi-mute-voice',$('muteVoice').checked ? 'yes' : 'no');
   if ($('muteVoice').checked && 'speechSynthesis' in window) speechSynthesis.cancel();
 });
-$('testVoiceBtn').addEventListener('click', () => speak('Hello! I’m Novi. I’m happy to help you today.'));
+$('testVoiceBtn').addEventListener('click', () => installedVoices.length ? speak('Hello! I’m Novi. I’m happy to help you today.') : toast('Install an on-device English voice in Android’s text-to-speech settings.'));
 $('readLastBtn').addEventListener('click', () => lastAssistantText ? speak(lastAssistantText) : toast('Novi has not replied yet.'));
 
 function escapeHtml(input = '') { return String(input).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -323,7 +325,7 @@ function setModelStatus(ready, text) {
 }
 function ensureAIWorker() {
   if (!modelWorker) {
-    modelWorker = new Worker('./ai-worker.js?v=little-world-7', { type: 'module' });
+    modelWorker = new Worker('./ai-worker.js?v=little-world-8', { type: 'module' });
     const owner = modelWorker;
     modelWorker.onmessage = event => {
       if (modelWorker !== owner) return;
@@ -774,30 +776,22 @@ let timerInterval=null,timerRemaining=300;$('timerMinutes').addEventListener('ch
 $('startTimerBtn').addEventListener('click',()=>{clearInterval(timerInterval);timerInterval=setInterval(()=>{timerRemaining--;renderTimer();if(timerRemaining<=0){clearInterval(timerInterval);speak('Your timer is complete.');}},1000);});$('stopTimerBtn').addEventListener('click',()=>{clearInterval(timerInterval);timerRemaining=Math.max(1,Number($('timerMinutes').value))*60;renderTimer();});
 
 // Weather is manually requested, cached locally, and never uses GPS or background polling.
-async function updateWeather(location) {
-  const [city,lat,lon] = Array.isArray(location) ? location : $('citySelect').value.split(',');
+async function updateWeather() {
+  const [city,lat,lon] = $('citySelect').value.split(',');
 
   const cache=JSON.parse(localStorage.getItem('novi-weather')||'{}');
-  if(!navigator.onLine){if(cache.temperature!==undefined)showWeather(cache,true);else toast('Weather needs a one-time internet refresh.');return;}
+  if(!navigator.onLine){if(cache.temperature!==undefined && cache.city !== 'Near you')showWeather(cache,true);else toast('Weather needs a one-time internet refresh.');return;}
   $('weatherLine').textContent='Updating…';
   try {
     const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&timezone=Asia%2FKolkata`;
-    const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error('Weather unavailable');const data=await res.json();
+    const res=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok)throw new Error('Weather unavailable');const data=await res.json();
     const reading={city,temperature:data.current.temperature_2m,feels:data.current.apparent_temperature,code:data.current.weather_code,updatedAt:Date.now()};localStorage.setItem('novi-weather',JSON.stringify(reading));showWeather(reading,false);
-  }catch(err){if(cache.temperature!==undefined)showWeather(cache,true);else{$('weatherTemp').textContent='Weather unavailable';$('weatherLine').textContent='Try again when online';}}
+  }catch(err){if(cache.temperature!==undefined && cache.city !== 'Near you')showWeather(cache,true);else{$('weatherTemp').textContent='Weather unavailable';$('weatherLine').textContent='Try again when online';}}
 }
 function showWeather(w,stale){const t=Math.round(w.temperature);const icon=t<16?'❄':t>31?'☀':'☁';$('weatherIcon').textContent=icon;$('weatherTemp').textContent=`${t}°C · ${w.city}`;$('weatherLine').textContent=`Feels ${Math.round(w.feels)}° · ${stale?'last saved reading':'updated just now'}`;$('mascotRoom').classList.toggle('weather-cold',t<18);$('mascotRoom').classList.toggle('weather-warm',t>31);window.dispatchEvent(new CustomEvent('novi:weather',{detail:{mode:t<18?'cold':t>31?'hot':'mild',temperature:t}}));}
 $('weatherRefresh').addEventListener('click',updateWeather);$('weatherSettingsBtn').addEventListener('click',updateWeather);$('citySelect').addEventListener('change',()=>{localStorage.setItem('novi-city',$('citySelect').value);});
-$('weatherLocationBtn').addEventListener('click', () => {
-  if (!navigator.geolocation || !navigator.onLine) return toast('Location weather needs a connection and browser support.');
-  navigator.geolocation.getCurrentPosition(
-    ({coords}) => updateWeather(['Near you',coords.latitude.toFixed(2),coords.longitude.toFixed(2)]),
-    () => toast('Location unavailable. You can still choose a city.'),
-    { timeout:10000,maximumAge:300000 }
-  );
-});
 const savedCity=localStorage.getItem('novi-city');if(savedCity&&[...$('citySelect').options].some(o=>o.value===savedCity))$('citySelect').value=savedCity;
-let cachedWeather={}; try { cachedWeather=JSON.parse(localStorage.getItem('novi-weather')||'{}')||{}; } catch (_) {}if(cachedWeather.temperature!==undefined)showWeather(cachedWeather,!navigator.onLine);
+let cachedWeather={}; try { cachedWeather=JSON.parse(localStorage.getItem('novi-weather')||'{}')||{}; } catch (_) {}if(cachedWeather.temperature!==undefined && cachedWeather.city !== 'Near you')showWeather(cachedWeather,!navigator.onLine);
 
 $('shareNovi').addEventListener('click', async () => {
   const title = 'Novi 2.0 · Little World';

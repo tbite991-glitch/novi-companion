@@ -15,7 +15,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=little-world-7">
+  <link rel="stylesheet" href="./styles.css?v=little-world-8">
   <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
   <title>Novi 2.0 · Little World</title>
 </head>
@@ -191,7 +191,7 @@
           <p id="noviOutfitStatus" role="status"></p>
         </div>
         <div class="settings-card"><h2>Scanner</h2><label><input type="checkbox" id="saveScanHistory" checked> Save scan history on this device</label></div>
-        <div class="settings-card"><h2>Voice</h2><p>Choose an English voice installed on your phone. A boy-sounding voice depends on your Android text-to-speech voice pack.</p><select id="voiceSelect" class="wide-select"></select><button class="secondary-btn" id="testVoiceBtn">Test voice</button> <label><input type="checkbox" id="muteVoice"> Mute Novi’s voice</label>
+        <div class="settings-card"><h2>Voice</h2><p>Choose an on-device English voice installed on your phone. A boy-sounding voice depends on your Android text-to-speech voice pack.</p><select id="voiceSelect" class="wide-select"></select><button class="secondary-btn" id="testVoiceBtn">Test voice</button> <label><input type="checkbox" id="muteVoice"> Mute Novi’s voice</label>
           <div class="world-settings">
             <label>Reaction voice <select id="reactionVoice"><option value="device">Device speech</option><option value="pack" disabled>Little World clips</option></select></label>
             <button type="button" class="secondary-btn" id="downloadReactionVoice">Download reactions</button>
@@ -200,7 +200,7 @@
             <p id="reactionVoiceStatus" role="status"></p>
           </div></div>
         <div class="settings-card"><h2>Local AI model</h2><p id="aiStatusText">Not installed. Download once while online. Chat inference then runs locally.</p><button class="primary-btn" id="settingsModelBtn">Model manager</button><button class="secondary-btn" id="unloadModelBtn">Unload model from memory</button></div>
-        <div class="settings-card"><h2>Weather & location</h2><p>Choose a city or allow a one-time location lookup. Weather refresh needs internet, and the last reading is available offline.</p><label for="citySelect">City</label><select id="citySelect" class="wide-select"><option value="Nagpur,21.1458,79.0882">Nagpur</option><option value="Pune,18.5204,73.8567">Pune</option><option value="Mumbai,19.0760,72.8777">Mumbai</option><option value="Bengaluru,12.9716,77.5946">Bengaluru</option><option value="Delhi,28.6139,77.2090">Delhi</option></select><button class="secondary-btn" id="weatherSettingsBtn">Update weather</button> <button class="secondary-btn" id="weatherLocationBtn">Use my location</button></div>
+        <div class="settings-card"><h2>City weather</h2><p>Choose a city for weather. Refresh sends the selected city’s fixed coordinates to Open-Meteo. Novi never requests your phone’s location, address or PIN code.</p><label for="citySelect">City</label><select id="citySelect" class="wide-select"><option value="Nagpur,21.1458,79.0882">Nagpur</option><option value="Pune,18.5204,73.8567">Pune</option><option value="Mumbai,19.0760,72.8777">Mumbai</option><option value="Bengaluru,12.9716,77.5946">Bengaluru</option><option value="Delhi,28.6139,77.2090">Delhi</option></select><button class="secondary-btn" id="weatherSettingsBtn">Update weather</button></div>
         <div class="settings-card"><h2>Privacy & local data</h2><ul class="privacy-list"><li>No cloud AI API or ad tracking.</li><li>Documents are indexed only after you select them.</li><li>Camera starts only when you choose Scan.</li><li>No GPS, contacts, SMS, call logs or microphone permission is requested by this PWA.</li></ul><button class="secondary-btn" id="exportDataBtn">Export local data</button><button class="danger-btn" id="clearAllDataBtn">Erase Novi data from this browser</button></div>
         <p class="build-note">Novi 2.0 · PWA build 0.1.5 · Offline-first</p>
       </section>
@@ -209,7 +209,7 @@
     <nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" aria-current="page" data-go="home"><span>⌂</span><small>Home</small></button><button class="nav-item" data-go="chat"><span>✧</span><small>Ask</small></button><button class="nav-item" data-go="files"><span>▤</span><small>Files</small></button><button class="nav-item" data-go="qr"><span>▦</span><small>Scan</small></button><button class="nav-item" data-go="tools"><span>⌘</span><small>Tools</small></button></nav>
     <div class="toast" id="toast" role="status"></div>
   </div>
-  <script src="./novi-glb-viewer.js?v=little-world-7" type="module"></script>
-  <script src="./app.js?v=little-world-7" type="module"></script>
+  <script src="./novi-glb-viewer.js?v=little-world-8" type="module"></script>
+  <script src="./app.js?v=little-world-8" type="module"></script>
 </body>
 </html>

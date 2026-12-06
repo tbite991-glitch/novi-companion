@@ -1,4 +1,4 @@
-const CACHE = 'novi-v2-shell-vlittle-world-7';
+const CACHE = 'novi-v2-shell-vlittle-world-8';
 const RUNTIME_CACHE = 'novi-v2-runtime-v1';
 const isRuntime = url => url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'cdnjs.cloudflare.com';
 const SHELL = [
@@ -13,13 +13,13 @@ const SHELL = [
   './assets/audio/dance.ogg',
   './assets/audio/relax.ogg',
   './assets/fonts/nunito-latin.woff2',
-  './styles.css?v=little-world-7',
-  './app.js?v=little-world-7',
-  './ai-worker.js?v=little-world-7',
+  './styles.css?v=little-world-8',
+  './app.js?v=little-world-8',
+  './ai-worker.js?v=little-world-8',
   './ai-cpu.js',
-  './novi-glb-viewer.js?v=little-world-7',
+  './novi-glb-viewer.js?v=little-world-8',
   './assets/models/Novi_Walk_Run.glb',
-  './novi-mascot-rig.js?v=little-world-7',
+  './novi-mascot-rig.js?v=little-world-8',
   './novi-outfit-details.js',
   './vendor/three/build/three.module.js',
   './vendor/qrcodejs/qrcode.min.js',

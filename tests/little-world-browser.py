@@ -22,7 +22,7 @@ with sync_playwright() as p:
  for width in [360,430]:
   c=b.new_context(viewport={'width':width,'height':844},is_mobile=True,has_touch=True)
   page=c.new_page()
-  page.add_init_script("window.testSpoken = []; speechSynthesis.speak = utterance => testSpoken.push(utterance.text)")
+  page.add_init_script("window.testSpoken = []; window.SpeechSynthesisUtterance = class extends EventTarget { constructor(text) { super(); this.text = text; } }; speechSynthesis.getVoices = () => [{name: 'Test English', lang: 'en-IN', localService: true}]; speechSynthesis.speak = utterance => testSpoken.push(utterance.text)")
   errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
   src=(source / 'novi-v2/novie-v2/novi-glb-viewer.js').read_text()
   src=src.replace('world=createLittleWorld(THREE,scene);','world=window.testWorld=createLittleWorld(THREE,scene);')
