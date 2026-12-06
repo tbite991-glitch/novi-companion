@@ -38,7 +38,7 @@ test('AI worker rejects chat before initialization',async()=>{
  const events=[]; const self={postMessage:m=>events.push(m)};
  vm.runInNewContext(read('ai-worker.js'),{self});
  await self.onmessage({data:{type:'chat',text:'hello'}});
- assert.equal(events[0].type,'error');assert.equal(events[0].stage,'chat');
+ assert.equal(events[0].type,'error');assert.equal(events[0].stage,'model-lost');
 });
 
 test('single stage owner and no duplicate props',()=>{const html=read('index.html');assert.ok(!html.includes('src="./mascot3d.js'));for(const id of ['relaxScene','typingHands','laptopProp','sleepZ','mascotTurntable'])assert.ok(!html.includes('id="'+id+'"'),id);assert.equal((html.match(/id="mascot"/g)||[]).length,1);});

@@ -1,3 +1,6 @@
+import { setupPlanner, plannerHelp } from './planner.js';
+import { createReactionVoice } from './reaction-voice.js';
+import { setupMileage } from './mileage.mjs';
 const $ = (id) => document.getElementById(id);
 const pages = [...document.querySelectorAll('.page')];
 const navItems = [...document.querySelectorAll('.nav-item')];
@@ -6,33 +9,37 @@ const DB_NAME = 'novi2-private-v1';
 const DB_VERSION = 1;
 const MODEL_ID = 'SmolLM2-360M-Instruct-q4f16_1-MLC';
 const MODEL_CACHED_KEY = 'novi-model-installed';
-const WEBLLM_MODULE_URL = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.87/+esm';
 const MODEL_LABEL = 'SmolLM2 360M · Quantised';
 let dbPromise;
 let modelWorker = null;
+let queuedPrompt = null;
 let chatPending = false;
 let chatWatchdog = 0;
 let thinkingRow = null;
 function setChatPending(value) {
   clearTimeout(chatWatchdog); chatPending=value;
   if(thinkingRow) { thinkingRow.remove(); thinkingRow=null; }
-  if(value) { const p=addMessage('assistant','Thinking on your device…'); thinkingRow=p.closest('.message'); thinkingRow.setAttribute('role','status'); } document.getElementById('sendChatBtn').disabled=value; document.getElementById('cancelChatBtn').classList.toggle('hidden',!value);
+  if(value) { const p=addMessage('assistant','Hmm…',{ save:false }); thinkingRow=p.closest('.message'); thinkingRow.setAttribute('role','status'); } document.getElementById('sendChatBtn').disabled=value; document.getElementById('cancelChatBtn').classList.toggle('hidden',!value);
   if(value) chatWatchdog=setTimeout(()=>{ modelWorker?.terminate(); modelWorker=null; setChatPending(false); modelInitPending=false; setModelStatus(false,'AI response timed out. Load saved AI to retry.'); addMessage('assistant','The local AI took too long. Please reload the saved model and retry.'); },180000);
 }
 let modelReady = false;
 let modelInitPending = false;
 let initGeneration = 0, initTimer = 0;
-function finishInit() { clearTimeout(initTimer); modelInitPending=false; }
-function abortInit() { ++initGeneration; finishInit(); modelWorker?.terminate(); modelWorker=null; }
+let modelStallTimer;
+let gpuSetupFailed = false;
+function finishInit() {
+  clearTimeout(modelStallTimer); clearTimeout(initTimer); modelInitPending=false; $('cancelModelBtn').classList.add('hidden'); }
+function abortInit() { queuedPrompt = null; ++initGeneration; finishInit(); modelWorker?.terminate(); modelWorker=null; }
 let lastAssistantText = '';
 let cameraStream = null;
 let scanLoop = 0;
 let activeTool = '';
 let selectedQrResult = '';
 const savedAction = localStorage.getItem('novi-last-action');
-let currentAction = ['idle', 'walk', 'run', 'sit', 'work', 'sleep'].includes(savedAction) ? savedAction : 'idle';
+let currentAction = ['idle', 'walk', 'run', 'sit', 'work', 'sleep', 'dance', 'remix'].includes(savedAction) ? savedAction : 'idle';
 let mascotTapCount = 0;
 let mascotTapTimer = 0;
+let greetTimer = 0;
 let mascotReactionTimer = 0;
 let qrDetector = null;
 let jsQRFn = null;
@@ -111,24 +118,54 @@ function updateClock() {
   $('timeText').textContent = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' }).format(now);
   const hour = now.getHours();
   const month = now.getMonth();
-  document.body.classList.toggle('night-mode', hour < 6 || hour >= 20);
-  const timeOfDay = hour < 6 || hour >= 20 ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const automaticTime = hour < 6 || hour >= 21 ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const automaticSeason = month < 2 || month === 11 ? 'winter' : month < 5 ? 'summer' : month < 9 ? 'monsoon' : 'autumn';
+  const timeOfDay = $('worldDaytime').value === 'auto' ? automaticTime : $('worldDaytime').value;
+  const season = $('worldSeason').value === 'auto' ? automaticSeason : $('worldSeason').value;
+  document.body.classList.toggle('night-mode', timeOfDay === 'night');
   document.body.dataset.environment = timeOfDay;
-  const season = [11,0,1].includes(month) ? 'winter' : [2,3,4,5].includes(month) ? 'summer' : [6,7,8].includes(month) ? 'monsoon' : 'autumn';
   document.body.dataset.season = season;
-  const greet = { morning: 'Good morning.', afternoon: 'Good afternoon.', evening: 'Good evening.', night: 'Winding down for the night.' }[timeOfDay];
+  const greet = { morning: 'Morning! Slept well?', afternoon: 'Good afternoon.', evening: 'Good evening.', night: 'Getting sleepy yet?' }[timeOfDay];
   $('greetingTitle').textContent = greet;
   $('greetingEyebrow').textContent = timeOfDay === 'night' ? 'NIGHT COMPANION' : 'YOUR PERSONAL COMPANION';
   $('characterMode').textContent = `${timeOfDay[0].toUpperCase()+timeOfDay.slice(1)} mode · ${season[0].toUpperCase()+season.slice(1)}`;
   window.dispatchEvent(new CustomEvent('novi:environment', { detail: { hour, timeOfDay, season, month } }));
 }
+for (const id of ['worldDaytime','worldSeason']) {
+  const control = $(id);
+  const saved = localStorage.getItem('novi-' + id);
+  if ([...control.options].some(option => option.value === saved)) control.value = saved;
+  control.addEventListener('change', () => {
+    localStorage.setItem('novi-' + id, control.value);
+    updateClock();
+  });
+}
 setInterval(updateClock, 30000);
 updateClock();
+
+const activityLines = {
+  idle: ['I’m here with you.', 'What shall we do today?'],
+  remix: ['Let’s remix it!', 'Here comes a different beat.'],
+  walk: ['Let’s take a little walk.', 'A few steps clear my head.'],
+  run: ['Let’s go!', 'Ready for a quick run?'],
+  sit: ['A little break sounds nice.', 'Let’s take it easy.'],
+  work: ['Come on, let’s get things done.', 'One thing at a time.'],
+  sleep: ['Shhh… nap time.', 'Just a few more minutes.'],
+  dance: ['Yay! Let’s dance!', 'This one has a good beat.']
+};
+const activityLabels = {remix:'Dancing to the remix',walk:'Out for a walk',run:'On the move',sit:'Taking a quiet break',work:'Working',sleep:'Sleeping',dance:'Dancing'};
+const activityCounts = new Map();
+let currentActivityLine = activityLines.idle[0];
+function restoreActivityDialogue() {
+  $('mascotMood').textContent = activityLabels[currentAction] || 'Ready to help';
+  $('speechText').textContent = currentActivityLine;
+}
 
 function setMascotAction(action, announce = true) {
   currentAction = action;
   mascotTapCount = 0;
   clearTimeout(mascotTapTimer);
+  clearTimeout(greetTimer);
   clearTimeout(mascotReactionTimer);
   $('mascotRoom').classList.remove('reaction-visible');
   window.dispatchEvent(new CustomEvent('novi:reaction-clear'));
@@ -142,9 +179,11 @@ function setMascotAction(action, announce = true) {
     btn.classList.toggle('selected', selected);
     btn.setAttribute('aria-pressed', String(selected));
   });
-  const labels = { remix: 'Dancing to a new beat', walk: 'Out for a walk', run: 'On the move', sit: 'Taking a quiet break', work: 'Working at the desk', sleep: 'Sleeping peacefully', dance: 'Dancing' };
-  $('mascotMood').textContent = labels[action] || 'Ready to help';
-  $('speechText').textContent = ({ remix: 'Let’s try a new beat!', walk: 'A little walk keeps the ideas moving.', run: 'Let’s go! I’m full of energy.', sit: 'Taking a small, comfy break.', work: 'I’m focused and ready to help.', sleep: 'Shhh… I’m having a cosy little nap.' })[action] || 'I’m here with you.';
+  const lines = activityLines[action] || activityLines.idle;
+  const count = activityCounts.get(action) || 0;
+  currentActivityLine = lines[count % lines.length];
+  activityCounts.set(action,count+1);
+  restoreActivityDialogue();
   if (announce && action === 'sleep') speak('Good night. Rest well.');
 }
 document.querySelectorAll('.action-pill').forEach(btn => btn.addEventListener('click', () => setMascotAction(btn.dataset.action)));
@@ -152,6 +191,7 @@ setMascotAction(currentAction, false);
 $('mascotStage').addEventListener('click', (event) => {
   if (Date.now() < (window.noviSuppressMascotTapUntil || 0)) return;
   clearTimeout(mascotTapTimer);
+  clearTimeout(greetTimer);
   clearTimeout(mascotReactionTimer);
   mascotTapCount += 1;
   const type = currentAction === 'sleep' ? 'sleepy' : mascotTapCount === 1 ? 'smile' : mascotTapCount === 2 ? 'laugh' : 'angry';
@@ -159,7 +199,7 @@ $('mascotStage').addEventListener('click', (event) => {
   $('mascotRoom').classList.add('reaction-visible');
   const messages = {
     sleepy: 'Mmm… just a little more sleep.',
-    smile: 'Hehe! Hi there!',
+    smile: 'Hi!',
     laugh: 'Haha! You made me laugh!',
     angry: 'Hey! That is enough tapping!'
   };
@@ -168,14 +208,18 @@ $('mascotStage').addEventListener('click', (event) => {
   if (type === 'smile') $('mascotMood').textContent = 'Happy to see you';
   if (type === 'laugh') $('mascotMood').textContent = 'That tickles!';
   if (type === 'angry') $('mascotMood').textContent = 'A little annoyed';
-  if (type === 'laugh') speak('Ha ha! That is funny!');
-  if (type === 'angry') speak('Hey! That is enough tapping!');
-  const reactionDuration = type === 'angry' ? 5000 : type === 'laugh' ? 1650 : 1050;
+  if (type === 'smile') greetTimer = setTimeout(() => {
+    window.dispatchEvent(new CustomEvent('novi:greet'));
+    void reactionVoice.play('hello','Hi!');
+  }, 240);
+  if (type === 'laugh') void reactionVoice.play('laugh');
+  if (type === 'angry') { reactionVoice.stop(); speak('Hey! That tickles!'); }
+  if (type === 'sleepy') void reactionVoice.play('sleepy');
+  const reactionDuration = type === 'angry' ? 5000 : type === 'laugh' ? 1650 : type === 'smile' ? 3700 : 1050;
   mascotReactionTimer = setTimeout(() => {
     $('mascotRoom').classList.remove('reaction-visible');
     window.dispatchEvent(new CustomEvent('novi:reaction-clear'));
-    $('mascotMood').textContent = ({remix:'Dancing to a new beat',walk:'Out for a walk',run:'On the move',sit:'Taking a quiet break',work:'Working at the desk',sleep:'Sleeping peacefully',dance:'Dancing'})[currentAction] || 'Ready to help';
-    $('speechText').textContent = ({remix:'Let’s try a new beat!',walk:'A little walk keeps the ideas moving.',run:'Let’s go! I’m full of energy.',sit:'Taking a small, comfy break.',work:'I’m focused and ready to help.',sleep:'Shhh… I’m having a cosy little nap.'})[currentAction] || 'I’m here with you.';
+    restoreActivityDialogue();
   }, reactionDuration);
   mascotTapTimer = setTimeout(() => { mascotTapCount = 0; }, 4000);
 });
@@ -189,9 +233,9 @@ window.addEventListener('novi:action-complete', (event) => {
 let installedVoices = [];
 function refreshVoiceOptions() {
   if (!('speechSynthesis' in window)) { $('voiceSelect').innerHTML = '<option>Speech is unavailable on this browser</option>'; return; }
-  installedVoices = speechSynthesis.getVoices().filter(v => /^en(-|$)/i.test(v.lang));
+  installedVoices = speechSynthesis.getVoices().filter(v => v.localService === true && /^en(-|$)/i.test(v.lang));
   const select = $('voiceSelect');
-  if (!installedVoices.length) { select.innerHTML = '<option value="">No English voice installed</option>'; return; }
+  if (!installedVoices.length) { select.innerHTML = '<option value="">No on-device English voice installed</option>'; return; }
   const saved = localStorage.getItem('novi-boy-voice') || '';
   select.innerHTML = installedVoices.map((v, i) => `<option value="${i}">${escapeHtml(v.name)} · ${escapeHtml(v.lang)}</option>`).join('');
   let best = installedVoices.findIndex(v => /male|man|david|daniel|james|guy|ryan|alex|aaron|fred|tom/i.test(v.name));
@@ -207,14 +251,18 @@ $('voiceSelect').addEventListener('change', () => {
   if (voice) localStorage.setItem('novi-boy-voice', voice.name);
 });
 let spokenUtterance;
+const reactionVoice = createReactionVoice(speak);
 function speak(text) {
-  if (!('speechSynthesis' in window) || !text) return;
+  if (!('speechSynthesis' in window) || !text || $('muteVoice').checked) return;
+  const selected = localStorage.getItem('novi-boy-voice');
+  const voice = installedVoices.find(v => v.name === selected) || installedVoices[0];
+  if (!voice) return;
+  reactionVoice.stop();
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 700));
-  const selected = localStorage.getItem('novi-boy-voice');
-  utterance.voice = installedVoices.find(v => v.name === selected) || installedVoices.find(v => /male|man|david|daniel|james|guy|ryan/i.test(v.name)) || installedVoices.find(v => /en-in/i.test(v.lang)) || null;
+  utterance.voice = voice;
   utterance.lang = utterance.voice?.lang || 'en-IN';
-  utterance.rate = 0.96; utterance.pitch = 0.92; utterance.volume = 0.9;
+  utterance.rate = 0.98; utterance.pitch = 1.12; utterance.volume = 0.9;
   spokenUtterance = utterance;
   window.dispatchEvent(new CustomEvent('novi:speech', { detail: null }));
   const face = detail => {
@@ -225,11 +273,16 @@ function speak(text) {
   for (const event of ['end', 'error']) utterance.addEventListener(event, () => face(null));
   speechSynthesis.speak(utterance);
 }
-$('testVoiceBtn').addEventListener('click', () => speak('Hello! I’m Novi. I’m happy to help you today.'));
+$('muteVoice').checked = localStorage.getItem('novi-mute-voice') === 'yes';
+$('muteVoice').addEventListener('change', () => {
+  localStorage.setItem('novi-mute-voice',$('muteVoice').checked ? 'yes' : 'no');
+  if ($('muteVoice').checked && 'speechSynthesis' in window) speechSynthesis.cancel();
+});
+$('testVoiceBtn').addEventListener('click', () => installedVoices.length ? speak('Hello! I’m Novi. I’m happy to help you today.') : toast('Install an on-device English voice in Android’s text-to-speech settings.'));
 $('readLastBtn').addEventListener('click', () => lastAssistantText ? speak(lastAssistantText) : toast('Novi has not replied yet.'));
 
 function escapeHtml(input = '') { return String(input).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function addMessage(role, text) {
+function addMessage(role, text, { save = true } = {}) {
   const row = document.createElement('div'); row.className = `message ${role === 'user' ? 'user-message' : 'novi-message'}`;
   const avatar = document.createElement('div'); avatar.className = 'mini-avatar'; avatar.textContent = role === 'user' ? '•' : 'n';
   const body = document.createElement('div'); body.className = 'message-body';
@@ -237,20 +290,22 @@ function addMessage(role, text) {
   const p = document.createElement('p'); p.textContent = text;
   const small = document.createElement('small'); small.textContent = role === 'user' ? 'On this device' : 'Local response';
   body.append(author, p, small); row.append(avatar, body); $('chatLog').appendChild(row); $('chatLog').scrollTop = $('chatLog').scrollHeight;
+  if (save) dbPut('chat', { role, text, createdAt: Date.now() }).catch(error => console.warn('Chat history could not be saved',error));
   return p;
 }
 function localQuickAnswer(text) {
   const q = text.toLowerCase();
   if (/^(hi|hello|hey|namaste)[!.\s]*$/.test(q.trim())) return 'Hi! I’m Novi. How can I help you today?';
   const now = new Date();
-  if (/\b(time|date|day|today)\b/.test(q)) return `It’s ${new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}).format(now)} on your device.`;
+  if (/^(?:what(?:’s|'s| is) (?:(?:the |today(?:’s|'s|s) )?(?:time|date)|today)|what (?:day|time) is it|current time|today(?:’s|'s|s) date)[?.!]*$/.test(q.trim())) return `It’s ${new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}).format(now)} on your device.`;
   if (/\b(privacy|where.*file|upload.*file|file.*upload)\b/.test(q)) return 'Your selected document index stays in this browser’s local storage. Novi does not upload those documents to a server. You can clear the index from Find a file at any time.';
   if (/\b(qr|scan)\b/.test(q)) return 'Open Scan in the bottom bar, tap Start camera, and point the camera at the QR code. Novi will preview the result before opening a link.';
-  if (/\b(local ai|offline|model)\b/.test(q)) return `Novi’s offline AI model is ${modelReady ? 'loaded and ready' : 'not loaded yet'}. Open Model Manager and download it once while online; later conversations can run on-device if this browser supports WebGPU.`;
+  if (/\b(local ai|offline|model)\b/.test(q)) return `Novi’s offline AI model is ${modelReady ? 'loaded and ready' : 'not loaded yet'}. Open Model Manager and download it once while online; later conversations can run on-device if this browser supports local AI.`;
   return null;
 }
 function setModelStatus(ready, text) {
   modelReady = ready;
+  $('headerAI').textContent = ready ? 'AI ready' : 'Basic';
   const cached = localStorage.getItem(MODEL_CACHED_KEY) === 'true';
   $('modelChip').textContent = ready ? 'LOCAL AI VERIFIED' : cached ? 'MODEL SAVED ON DEVICE' : 'MODEL NOT INSTALLED';
   $('modelChip').classList.toggle('ready', ready);
@@ -259,8 +314,8 @@ function setModelStatus(ready, text) {
     ? 'Your chat prompts are processed on this device.'
     : cached
       ? 'The model is saved on this phone. Tap Load saved AI to restore it, even without internet.'
-      : 'Download a small model once while online. After that, chat runs on this device.';
-  $('modelInstallBtn').textContent = ready ? 'AI loaded' : cached ? 'Load saved AI' : 'Download AI';
+      : 'Download about 140 MB once while online. Keep this tab open during setup.';
+  $('modelInstallBtn').textContent = ready ? 'AI loaded' : gpuSetupFailed && navigator.onLine ? 'Download mobile AI' : cached ? 'Load saved AI' : 'Download AI';
   $('modelInstallBtn').disabled = ready || modelInitPending;
   $('aiStatusText').textContent = text || (ready
     ? `${MODEL_LABEL} is loaded in memory.`
@@ -270,29 +325,43 @@ function setModelStatus(ready, text) {
 }
 function ensureAIWorker() {
   if (!modelWorker) {
-    modelWorker = new Worker('./ai-worker.js', { type: 'module' });
+    modelWorker = new Worker('./ai-worker.js?v=little-world-8', { type: 'module' });
     const owner = modelWorker;
     modelWorker.onmessage = event => {
       if (modelWorker !== owner) return;
       const data = event.data || {};
+      if (modelInitPending && (data.type === 'status' || data.type === 'progress')) armModelStallTimer();
       if (data.type === 'status') {
         $('modelProgress').classList.remove('hidden');
         $('modelProgressText').textContent = data.text || 'Preparing Novi…';
+        $('aiStatusText').textContent = $('modelProgressText').textContent;
       }
       if (data.type === 'progress') {
         $('modelProgress').classList.remove('hidden');
         $('modelProgressText').textContent = data.text || 'Loading model files…';
+        $('aiStatusText').textContent = $('modelProgressText').textContent;
         const p = Math.max(0, Math.min(100, Number(data.progress || 0) * 100));
         $('modelPercent').textContent = `${Math.round(p)}%`;
         $('modelProgressBar').style.width = `${p}%`;
       }
       if (data.type === 'ready') {
+        gpuSetupFailed = false;
         finishInit();
         localStorage.setItem(MODEL_CACHED_KEY, 'true');
-        if (data.modelId) localStorage.setItem('novi-model-id', data.modelId);
+        if (data.modelId && data.backend !== 'cpu') localStorage.setItem('novi-model-id', data.modelId);
+        localStorage.setItem('novi-ai-backend',data.backend === 'cpu' ? 'cpu' : 'gpu');
         $('modelProgress').classList.add('hidden');
         setModelStatus(true, `Local model ready (${data.modelId || MODEL_LABEL}). Prompts stay on this device.`);
+        if (queuedPrompt) {
+          const prompt = queuedPrompt;
+          queuedPrompt = null;
+          requestAI(prompt);
+        }
         toast(data.restored ? 'Novi’s saved AI has been reloaded.' : 'Novi’s local AI is ready on this device.');
+      }
+      if (data.type === 'delta' && thinkingRow) {
+        const paragraph = thinkingRow.querySelector('p');
+        if (paragraph) paragraph.textContent = data.text;
       }
       if (data.type === 'reply') {
         setChatPending(false);
@@ -306,9 +375,11 @@ function ensureAIWorker() {
         setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.');
       }
       if (data.type === 'error') {
-        if (data.stage === 'busy') return;
+        if (data.stage === 'busy') { setChatPending(false); return; }
         setChatPending(false);
         if (data.stage === 'chat') { addMessage('assistant', data.message || 'Novi could not answer. Try again.'); return; }
+        if (data.backend === 'gpu') gpuSetupFailed = true;
+        failQueuedPrompt();
         finishInit();
         $('modelProgress').classList.add('hidden');
         $('modelInstallBtn').disabled = false;
@@ -321,6 +392,7 @@ function ensureAIWorker() {
     modelWorker.onerror = event => {
       if (modelWorker !== owner) return;
       setChatPending(false);
+      failQueuedPrompt();
       finishInit();
       $('modelProgress').classList.add('hidden');
       $('modelInstallBtn').disabled = false;
@@ -334,42 +406,66 @@ function ensureAIWorker() {
   return modelWorker;
 }
 
+let setupBackend;
+function armModelStallTimer() {
+  clearTimeout(modelStallTimer);
+  modelStallTimer = setTimeout(() => {
+    if (!modelInitPending) return;
+    if (setupBackend === 'gpu') gpuSetupFailed = true;
+    failQueuedPrompt();
+    abortInit();
+    $('modelProgress').classList.add('hidden');
+    setModelStatus(false, 'AI setup stopped responding. Check your connection and try again. Basic help is still available.');
+  }, 90_000);
+}
+
 async function installLocalModel() {
   if (modelInitPending) { toast('Novi’s local model is already loading.'); return; }
   if (modelReady) { toast('Novi’s local AI is already ready.'); return; }
   const cached = localStorage.getItem(MODEL_CACHED_KEY) === 'true';
   if (!navigator.onLine && !cached) {
+    failQueuedPrompt();
     toast('Connect once to download the model. After that, Novi can reload it offline.');
     return;
   }
-  if (!('gpu' in navigator)) {
-    const msg = 'WebGPU is unavailable in this browser. Try current Chrome on a compatible Android device.';
-    $('modelDescription').textContent = msg;
-    $('aiStatusText').textContent = msg;
-    toast(msg);
-    return;
-  }
+  const generation = ++initGeneration;
   try {
     modelInitPending = true;
-    const generation = ++initGeneration;
-    initTimer = setTimeout(() => { abortInit(); $('modelProgress').classList.add('hidden'); setModelStatus(false,'AI loading timed out. Try loading again.'); }, 600000);
+    setupBackend = undefined;
+    armModelStallTimer();
+    $('cancelModelBtn').classList.remove('hidden');
+    initTimer = setTimeout(() => { failQueuedPrompt(); abortInit(); $('modelProgress').classList.add('hidden'); setModelStatus(false,'AI loading timed out. Try loading again.'); }, 600000);
     $('modelInstallBtn').disabled = true;
+    $('aiStatusText').textContent = 'Checking this device for local AI…';
     $('modelProgress').classList.remove('hidden');
-    $('modelProgressText').textContent = cached && !navigator.onLine ? 'Restoring the model saved on this phone…' : 'Checking this device’s GPU…';
+    $('modelProgressText').textContent = cached && !navigator.onLine ? 'Restoring the model saved on this phone…' : 'Preparing the mobile AI worker…';
     $('modelPercent').textContent = cached ? 'Saved' : '0%';
     $('modelProgressBar').style.width = cached ? '100%' : '3%';
-    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-    if (!adapter) throw new Error('No compatible GPU adapter was found.');
-    // Prime the small runtime module through the service worker while online, so the worker can import it offline later.
-    if (navigator.onLine) {
-      $('modelProgressText').textContent = 'Preparing Novi’s offline AI engine…';
-      const runtimeResponse = await fetch(WEBLLM_MODULE_URL, { mode: 'cors', cache: 'force-cache' });
-      if (!runtimeResponse.ok) throw new Error('Could not prepare the local AI runtime. Check your connection and try again.');
+    // Use CPU for fresh installs to avoid mobile GPU initialization and driver stalls.
+    // Keep the original backend for a model already saved on this device.
+    const savedBackend = localStorage.getItem('novi-ai-backend');
+    const backend = cached && (savedBackend || 'gpu') === 'gpu' && navigator.gpu && (!gpuSetupFailed || !navigator.onLine) ? 'gpu' : 'cpu';
+    setupBackend = backend;
+    const cachedForBackend = cached && (savedBackend || 'gpu') === backend;
+    if (backend === 'cpu' && typeof WebAssembly !== 'object') throw Error('This browser does not support WebAssembly AI. Basic help is available.');
+    if (!cachedForBackend && !navigator.onLine) throw Error('Connect once to set up local AI for this browser. Basic help is available offline.');
+    if (!cachedForBackend && navigator.storage?.estimate) {
+      const space = await navigator.storage.estimate().catch(() => null);
+      if (space?.quota && space.quota - (space.usage || 0) < 300 * 1024 ** 2) {
+        throw Error('Free about 300 MB of browser storage before setup.');
+      }
     }
     if (generation !== initGeneration) return;
     const worker = ensureAIWorker();
-    worker.postMessage({ type: 'init', modelId: localStorage.getItem('novi-model-id') || MODEL_ID, cached, online: navigator.onLine });
+    const history = (await dbAll('chat').catch(() => []))
+      .filter(item => ['user', 'assistant'].includes(item.role) && typeof item.text === 'string'
+        && (item.role !== 'assistant' || !/^(?:Basic help ·|I can answer a few built-in questions)/.test(item.text)));
+    if (generation !== initGeneration) return;
+    if (queuedPrompt && history.at(-1)?.role === 'user' && history.at(-1).text === queuedPrompt) history.pop();
+    worker.postMessage({ type: 'init', backend, history: history.slice(-10), modelId: localStorage.getItem('novi-model-id') || MODEL_ID, cached:cachedForBackend, online: navigator.onLine });
   } catch (error) {
+    if (generation !== initGeneration) return;
+    failQueuedPrompt();
     finishInit();
     $('modelInstallBtn').disabled = false;
     $('modelProgress').classList.add('hidden');
@@ -379,19 +475,54 @@ async function installLocalModel() {
   }
 }
 $('modelInstallBtn').addEventListener('click', installLocalModel);
+$('cancelModelBtn').addEventListener('click', () => {
+  if (queuedPrompt) addMessage('assistant', 'Setup canceled. Send your question again when you’re ready.');
+  abortInit();
+  $('modelProgress').classList.add('hidden');
+  setModelStatus(false,'Setup canceled. Tap Set up AI or Load saved AI to try again.');
+});
 $('settingsModelBtn').addEventListener('click', () => go('chat'));
 $('unloadModelBtn').addEventListener('click', () => { setChatPending(false); abortInit(); setModelStatus(false, 'The model is saved on this phone but unloaded from memory. You can load it again offline.'); toast('Local AI unloaded from memory.'); });
+const planner = setupPlanner($('plannerList'), text => {
+  addMessage('assistant', text);
+  toast(text);
+});
+function failQueuedPrompt() {
+  if (!queuedPrompt) return;
+  queuedPrompt = null;
+  addMessage('assistant', 'I couldn’t load the saved AI for that question. Check the Model Manager message above and try again.');
+}
+function requestAI(prompt) {
+  setChatPending(true);
+  try {
+    modelWorker.postMessage({ type:'chat', text:prompt });
+  } catch {
+    setChatPending(false);
+    abortInit();
+    setModelStatus(false, 'The local AI stopped. Load saved AI to retry.');
+    addMessage('assistant', 'Could not reach the local AI. Load saved AI and try again.');
+  }
+}
 function sendChat(text) {
   if (chatPending) return;
-  const prompt = String(text || '').trim(); if (!prompt) return;
-  addMessage('user', prompt); $('chatInput').value = '';
-  const local = localQuickAnswer(prompt);
+  const prompt = String(text || '').trim();
+  if (!prompt) return;
+  addMessage('user', prompt);
+  $('chatInput').value = '';
+  let local;
+  try { local = planner.handle(prompt) || localQuickAnswer(prompt); }
+  catch { local = 'Novi couldn’t access tasks and reminders in this browser.'; }
   if (local) { lastAssistantText = local; addMessage('assistant', local); speak(local); return; }
-  if (modelReady && modelWorker) { setChatPending(true); try { modelWorker.postMessage({ type:'chat',text:prompt }); } catch (_) { setChatPending(false); addMessage('assistant','Could not reach the local AI. Reload the saved model and try again.'); } return; }
-  const fallback = localStorage.getItem(MODEL_CACHED_KEY) === 'true'
-    ? 'My AI model is saved on this phone but is not loaded into memory yet. Open Model Manager and tap “Load saved AI”. You can do this without internet.'
-    : 'I can answer a few built-in questions right now. To generate fuller answers offline, open Model Manager and download the local AI once while connected to the internet.';
-  lastAssistantText = fallback; addMessage('assistant', fallback);
+  if (modelReady && modelWorker) { requestAI(prompt); return; }
+  if (modelInitPending || localStorage.getItem(MODEL_CACHED_KEY) === 'true') {
+    queuedPrompt = prompt;
+    addMessage('assistant', 'I’ll answer your latest question when the local AI finishes loading.', {save:false});
+    if (!modelInitPending) void installLocalModel();
+    return;
+  }
+  const fallback = 'Basic help · ' + plannerHelp + ' For general questions, tap Download AI.';
+  lastAssistantText = fallback;
+  addMessage('assistant', fallback);
 }
 $('cancelChatBtn').addEventListener('click',()=>{if(!chatPending)return;abortInit();setChatPending(false);setModelStatus(false,'Response cancelled. Load saved AI to continue.');addMessage('assistant','Response cancelled.');});
 $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('chatInput').value); });
@@ -465,9 +596,27 @@ $('pickFilesBtn').addEventListener('click', async () => {
   } catch (err) { if (err.name !== 'AbortError') { console.warn(err); $('fileInput').click(); } }
 });
 $('fileInput').addEventListener('change', e => addFiles([...e.target.files]));
+$('pickFolderBtn').addEventListener('click', () => {
+  if ('webkitdirectory' in $('folderInput')) $('folderInput').click();
+  else toast('Folder selection is unavailable in this browser. Select individual files.');
+});
+$('folderInput').addEventListener('change', event => {
+  const supported = [...event.target.files].filter(file => /\.(pdf|docx|txt|md|csv|log|json|xml|html)$/i.test(file.name));
+  if (supported.length) void addFiles(supported);
+  else toast('No supported documents found in that folder.');
+  event.target.value = '';
+});
+$('documentType').addEventListener('change', () => renderFileResults($('fileSearch').value));
+
 function snippetFor(text, q) { const i = text.toLowerCase().indexOf(q.toLowerCase()); if (i < 0) return ''; return `…${text.slice(Math.max(0,i-65), Math.min(text.length,i+q.length+120)).replace(/\s+/g,' ')}…`; }
 async function renderFileResults(query) {
-  const all = await dbAll('documents'); $('indexedCount').textContent = all.length ? `${all.length} file(s) indexed` : 'No files selected';
+  const stored = await dbAll('documents');
+  const filter = $('documentType').value;
+  const all = filter ? stored.filter(file => {
+    const ext = file.name.split('.').pop().toLowerCase();
+    return filter === 'text' ? !['pdf','docx'].includes(ext) : ext === filter;
+  }) : stored;
+  $('indexedCount').textContent = stored.length ? `${stored.length} file(s) indexed` : 'No files selected';
   const q = query.trim().toLowerCase();
   if (!q) {
     $('fileResults').innerHTML = all.length ? all.sort((a,b)=>b.indexedAt-a.indexedAt).map(file => fileCard(file,'Indexed',file.parseNote || 'Ready for filename and content search')).join('') : '<div class="empty-state"><span>▤</span><b>Your document shelf is empty</b><p>Select a few files to let Novi build a private, searchable index.</p></div>';
@@ -483,12 +632,21 @@ async function renderFileResults(query) {
 }
 function fileCard(file, tag, detail) {
   const ext = (file.name.split('.').pop() || 'FILE').toUpperCase().slice(0,4);
-  return `<button class="file-result" data-file-id="${escapeHtml(file.id)}"><span class="file-type">${escapeHtml(ext)}</span><span class="file-result-main"><b>${escapeHtml(file.name)}</b><small>${formatBytes(file.size)} · ${new Date(file.lastModified).toLocaleDateString()}<br>${escapeHtml(detail || 'Indexed on device')}</small></span><span class="match-tag">${tag}</span></button>`;
+  return `<div class="file-entry"><button class="file-result" data-file-id="${escapeHtml(file.id)}"><span class="file-type">${escapeHtml(ext)}</span><span class="file-result-main"><b>${escapeHtml(file.name)}</b><small>${formatBytes(file.size)} · ${new Date(file.lastModified).toLocaleDateString()}<br>${escapeHtml(detail || 'Indexed on device')}</small></span><span class="match-tag">${tag}</span></button><button class="secondary-btn file-remove" data-remove-file="${escapeHtml(file.id)}" aria-label="Remove ${escapeHtml(file.name)} from index">Remove</button></div>`;
 }
 function formatBytes(n) { if (n<1024) return `${n} B`; if(n<1048576)return `${(n/1024).toFixed(1)} KB`; return `${(n/1048576).toFixed(1)} MB`; }
 $('fileSearch').addEventListener('input', e => renderFileResults(e.target.value));
 $('clearFileSearch').addEventListener('click', () => { $('fileSearch').value=''; renderFileResults(''); });
 $('fileResults').addEventListener('click', async e => {
+  const remove = e.target.closest('[data-remove-file]');
+  if (remove) {
+    const id = remove.dataset.removeFile;
+    await storeRequest('documents','delete',id);
+    selectedFiles.delete(id);
+    await updateFileCount();
+    await renderFileResults($('fileSearch').value);
+    return;
+  }
   const card=e.target.closest('[data-file-id]'); if(!card)return; const file=await storeRequest('documents','get',card.dataset.fileId); if(!file)return;
   const selected=selectedFiles.get(file.id);
   if(selected){const url=URL.createObjectURL(selected);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}
@@ -502,21 +660,41 @@ async function loadScript(url, globalName) {
   await new Promise((resolve,reject)=>{ const s=document.createElement('script');s.crossOrigin='anonymous';s.src=url;s.onload=resolve;s.onerror=()=>reject(new Error('Could not load QR helper. Connect once, then try again.'));document.head.appendChild(s); });
   if (!window[globalName]) throw new Error('QR helper did not initialise.'); return window[globalName];
 }
+async function decodeBarcode(canvas, detector) {
+  if (detector) {
+    try {
+      const [hit] = await detector.detect(canvas);
+      if (hit?.rawValue) return hit.rawValue;
+    } catch (error) { console.debug('Native scanner unavailable', error); }
+  }
+  const ZXing = await loadScript('./vendor/zxing/index.min.js', 'ZXing');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const rgba = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  const gray = new Uint8ClampedArray(canvas.width * canvas.height);
+  for (let i=0; i<gray.length; i++) gray[i] = (rgba[i*4] + 2*rgba[i*4+1] + rgba[i*4+2]) >> 2;
+  const source = new ZXing.RGBLuminanceSource(gray, canvas.width, canvas.height);
+  const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(source));
+  try { return new ZXing.MultiFormatReader().decode(bitmap).getText(); }
+  catch { return ''; }
+}
+function nativeBarcodeDetector() {
+  try { return 'BarcodeDetector' in window ? new BarcodeDetector() : null; }
+  catch { return null; }
+}
 async function startCamera() {
   if (!navigator.mediaDevices?.getUserMedia) { toast('Camera scanning needs HTTPS and a supported browser.'); return; }
   try {
     cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
     const video=$('qrVideo');video.srcObject=cameraStream;await video.play();$('cameraBox').classList.add('scanning');$('startCameraBtn').disabled=true;$('stopCameraBtn').disabled=false;
-    let detector=null; if ('BarcodeDetector' in window) { try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch {} }
-    if (!detector) { try { jsQRFn=await loadScript('./vendor/jsqr/jsQR.js','jsQR'); } catch(err) { toast(err.message); stopCamera(); return; } }
+    const detector = nativeBarcodeDetector();
+    await loadScript('./vendor/zxing/index.min.js', 'ZXing');
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}); const run=async()=>{
       if (!cameraStream) return;
       if (video.readyState>=2) {
         canvas.width=Math.min(video.videoWidth,640);canvas.height=Math.round(canvas.width*video.videoHeight/video.videoWidth);ctx.drawImage(video,0,0,canvas.width,canvas.height);
         try {
-          let value='';
-          if(detector){const found=await detector.detect(canvas);if(found.length)value=found[0].rawValue||'';}
-          else {const image=ctx.getImageData(0,0,canvas.width,canvas.height);const found=jsQRFn(image.data,image.width,image.height,{inversionAttempts:'attemptBoth'});if(found)value=found.data;}
+          const value = await decodeBarcode(canvas, detector);
+          if (!cameraStream) return;
           if(value){handleQrResult(value);stopCamera();return;}
         } catch(e) { console.debug('QR frame scan error',e); }
       }
@@ -529,19 +707,46 @@ $('startCameraBtn').addEventListener('click',startCamera); $('stopCameraBtn').ad
 async function scanImageFile(file) {
   if (!file) return;
   try {
-    let value='';
-    if ('BarcodeDetector' in window) { const detector=new BarcodeDetector({formats:['qr_code']});const bmp=await createImageBitmap(file);try { const hits=await detector.detect(bmp);value=hits[0]?.rawValue||''; } finally { bmp.close(); } }
-    if (!value) { const img=new Image();img.src=URL.createObjectURL(file);await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);const qr=await loadScript('./vendor/jsqr/jsQR.js','jsQR');const d=ctx.getImageData(0,0,c.width,c.height);value=qr(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'})?.data||'';URL.revokeObjectURL(img.src); }
-    if(value)handleQrResult(value);else toast('No QR code found in that image.');
+    const bitmap = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 1600 / Math.max(bitmap.width,bitmap.height));
+      canvas.width = Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height = Math.max(1,Math.round(bitmap.height*scale));
+      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+      const value = await decodeBarcode(canvas,nativeBarcodeDetector());
+      if (value) handleQrResult(value);
+      else toast('No supported code found in that image.');
+    } finally { bitmap.close(); }
   }catch(err){toast(err.message||'Could not read this QR image.');}
 }
 $('qrImageInput').addEventListener('change',e=>scanImageFile(e.target.files?.[0]));
-function handleQrResult(value) {
-  selectedQrResult=value;$('qrResult').classList.remove('hidden');$('qrResultText').textContent=value;
-  const safe=/^https?:\/\//i.test(value);$('openQrLink').classList.toggle('hidden',!safe);$('qrSafetyText').textContent=safe?'Check the full address before opening. Novi never opens a scanned link automatically.':'This QR contains text, not a web link.';
-  dbPut('qrHistory',{value,scannedAt:Date.now()}).then(renderQrHistory);toast('QR code detected. Review before opening.');
+const historyPreference = $('saveScanHistory');
+historyPreference.checked = localStorage.getItem('novi-save-scan-history') !== 'off';
+historyPreference.addEventListener('change', () => {
+  localStorage.setItem('novi-save-scan-history',historyPreference.checked ? 'on' : 'off');
+});
+function safeScanUrl(value) {
+  try {
+    const url = new URL(value);
+    if (['https:','http:'].includes(url.protocol) && !url.username && !url.password) return url;
+  } catch {}
+  return null;
 }
-$('openQrLink').addEventListener('click',()=>{if(/^https?:\/\//i.test(selectedQrResult))window.open(selectedQrResult,'_blank','noopener,noreferrer');});
+function handleQrResult(value) {
+  selectedQrResult = value;
+  $('qrResult').classList.remove('hidden');
+  $('qrResultText').textContent = value;
+  const url = safeScanUrl(value);
+  $('openQrLink').classList.toggle('hidden',!url);
+  $('qrSafetyText').textContent = url ? 'Destination: ' + url.hostname + ' · Review the address above.' : 'This content can be copied as text.';
+  if (historyPreference.checked) dbPut('qrHistory',{value,scannedAt:Date.now()}).then(renderQrHistory);
+  toast('Code detected. Review the content.');
+}
+$('openQrLink').addEventListener('click', () => {
+  const url = safeScanUrl(selectedQrResult);
+  if (url) window.open(url.href,'_blank','noopener,noreferrer');
+});
 $('copyQrText').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(selectedQrResult);toast('Copied.');}catch{toast('Clipboard access is unavailable.');}});
 document.querySelectorAll('[data-qr-tab]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-qr-tab]').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.qr-pane').forEach(p=>p.classList.toggle('active',p.id===`qr${btn.dataset.qrTab[0].toUpperCase()}${btn.dataset.qrTab.slice(1)}Pane`));}));
 async function renderQrHistory(){const items=(await dbAll('qrHistory')).sort((a,b)=>b.scannedAt-a.scannedAt);$('qrHistoryList').innerHTML=items.length?items.map(x=>`<div class="file-result"><span class="file-type">QR</span><span class="file-result-main"><b>${escapeHtml(x.value.slice(0,90))}</b><small>${new Date(x.scannedAt).toLocaleString()}</small></span></div>`).join(''):'<div class="empty-state"><span>◷</span><b>No scans yet</b><p>Scanned content is saved on this device only.</p></div>';}
@@ -554,7 +759,7 @@ $('generateQrBtn').addEventListener('click',makeQr);
 $('downloadQrBtn').addEventListener('click',()=>{const img=$('qrOutput').querySelector('img')||$('qrOutput').querySelector('canvas');if(!img)return;const a=document.createElement('a');a.href=img.tagName==='CANVAS'?img.toDataURL('image/png'):img.src;a.download='novi-qr.png';a.click();});
 
 // Small tools
-const tools=['calc','convert','translate','notes','timer','qrmake'];
+const tools=['calc','convert','translate','notes','timer','qrmake','mileage'];
 document.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>openTool(btn.dataset.tool)));
 function openTool(name){tools.forEach(t=>{const panel=$(`${t}Panel`);if(panel)panel.classList.toggle('hidden',t!==name);});activeTool=name;if(name==='qrmake')go('qr');}
 document.querySelectorAll('[data-close-tool]').forEach(btn=>btn.addEventListener('click',()=>{tools.forEach(t=>{const p=$(`${t}Panel`);if(p)p.classList.add('hidden');});activeTool='';}));
@@ -572,23 +777,45 @@ $('startTimerBtn').addEventListener('click',()=>{clearInterval(timerInterval);ti
 
 // Weather is manually requested, cached locally, and never uses GPS or background polling.
 async function updateWeather() {
-  const [city,lat,lon]=$('citySelect').value.split(',');
+  const [city,lat,lon] = $('citySelect').value.split(',');
+
   const cache=JSON.parse(localStorage.getItem('novi-weather')||'{}');
-  if(!navigator.onLine){if(cache.temperature!==undefined)showWeather(cache,true);else toast('Weather needs a one-time internet refresh.');return;}
+  if(!navigator.onLine){if(cache.temperature!==undefined && cache.city !== 'Near you')showWeather(cache,true);else toast('Weather needs a one-time internet refresh.');return;}
   $('weatherLine').textContent='Updating…';
   try {
     const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&timezone=Asia%2FKolkata`;
-    const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error('Weather unavailable');const data=await res.json();
+    const res=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok)throw new Error('Weather unavailable');const data=await res.json();
     const reading={city,temperature:data.current.temperature_2m,feels:data.current.apparent_temperature,code:data.current.weather_code,updatedAt:Date.now()};localStorage.setItem('novi-weather',JSON.stringify(reading));showWeather(reading,false);
-  }catch(err){if(cache.temperature!==undefined)showWeather(cache,true);else{$('weatherTemp').textContent='Weather unavailable';$('weatherLine').textContent='Try again when online';}}
+  }catch(err){if(cache.temperature!==undefined && cache.city !== 'Near you')showWeather(cache,true);else{$('weatherTemp').textContent='Weather unavailable';$('weatherLine').textContent='Try again when online';}}
 }
 function showWeather(w,stale){const t=Math.round(w.temperature);const icon=t<16?'❄':t>31?'☀':'☁';$('weatherIcon').textContent=icon;$('weatherTemp').textContent=`${t}°C · ${w.city}`;$('weatherLine').textContent=`Feels ${Math.round(w.feels)}° · ${stale?'last saved reading':'updated just now'}`;$('mascotRoom').classList.toggle('weather-cold',t<18);$('mascotRoom').classList.toggle('weather-warm',t>31);window.dispatchEvent(new CustomEvent('novi:weather',{detail:{mode:t<18?'cold':t>31?'hot':'mild',temperature:t}}));}
 $('weatherRefresh').addEventListener('click',updateWeather);$('weatherSettingsBtn').addEventListener('click',updateWeather);$('citySelect').addEventListener('change',()=>{localStorage.setItem('novi-city',$('citySelect').value);});
 const savedCity=localStorage.getItem('novi-city');if(savedCity&&[...$('citySelect').options].some(o=>o.value===savedCity))$('citySelect').value=savedCity;
-let cachedWeather={}; try { cachedWeather=JSON.parse(localStorage.getItem('novi-weather')||'{}')||{}; } catch (_) {}if(cachedWeather.temperature!==undefined)showWeather(cachedWeather,!navigator.onLine);
+let cachedWeather={}; try { cachedWeather=JSON.parse(localStorage.getItem('novi-weather')||'{}')||{}; } catch (_) {}if(cachedWeather.temperature!==undefined && cachedWeather.city !== 'Near you')showWeather(cachedWeather,!navigator.onLine);
 
-$('exportDataBtn').addEventListener('click',async()=>{const payload={documents:await dbAll('documents'),notes:await dbAll('notes'),qrHistory:await dbAll('qrHistory'),exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='novi-local-backup.json';a.click();URL.revokeObjectURL(url);});
-$('clearAllDataBtn').addEventListener('click',async()=>{if(!confirm('Erase Novi’s local documents index, notes and QR history from this browser? Original files on your phone will not be deleted.'))return;for(const name of ['documents','notes','qrHistory','chat'])await dbClear(name);selectedFiles.clear();$('fileSearch').value='';renderFileResults('');renderQrHistory();toast('Novi local data erased.');});
+$('shareNovi').addEventListener('click', async () => {
+  const title = 'Novi 2.0 · Little World';
+  const url = new URL('./', location.href).href;
+  const status = $('shareNoviStatus');
+  status.hidden = true;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, text: title, url });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(`${title}\n${url}`);
+    status.textContent = 'Novi’s name and link copied.';
+  } catch {
+    status.textContent = url;
+  }
+  status.hidden = false;
+});
+$('exportDataBtn').addEventListener('click',async()=>{const payload={documents:await dbAll('documents'),notes:await dbAll('notes'),qrHistory:await dbAll('qrHistory'),chat:await dbAll('chat'),planner:planner.read(),exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='novi-local-backup.json';a.click();URL.revokeObjectURL(url);});
+$('clearAllDataBtn').addEventListener('click',async()=>{if(!confirm('Erase Novi’s local documents index, notes and QR history from this browser? This also erases Novi’s chat, tasks and reminders. Original files on your phone will not be deleted.'))return;for(const name of ['documents','notes','qrHistory','chat'])await dbClear(name);planner.clear();selectedFiles.clear();$('fileSearch').value='';renderFileResults('');renderQrHistory();toast('Novi local data erased.');});
 
 async function startup() {
   updateConnection();
@@ -600,3 +827,11 @@ async function startup() {
   setTimeout(()=>{try{speak('Hi! I’m Novi.');}catch{}},900);
 }
 startup();
+
+setupMileage();
+dbAll('chat').then(history => {
+  for (const entry of history.filter(item => ['user','assistant'].includes(item.role) && typeof item.text === 'string').slice(-80)) {
+    addMessage(entry.role, entry.text, { save:false });
+    if (entry.role === 'assistant') lastAssistantText = entry.text;
+  }
+}).catch(error => console.warn('Chat history could not be loaded',error));
